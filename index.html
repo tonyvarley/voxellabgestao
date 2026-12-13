@@ -19,6 +19,7 @@
   --selo-encomenda-bg:#dbeafe; --selo-encomenda-text:#1d4ed8;
   --selo-personalizavel-bg:#f3e8ff; --selo-personalizavel-text:#7e22ce;
   --stock-out-bg:#fde3e1; --stock-out-text:#9b1c1c;
+  --hidden-bg:#e2e8f0; --hidden-text:#475569;
   --font-display:"Sora",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){
@@ -31,6 +32,7 @@
     --selo-encomenda-bg:#172f5c; --selo-encomenda-text:#93c5fd;
     --selo-personalizavel-bg:#3b1d5e; --selo-personalizavel-text:#d8b4fe;
     --stock-out-bg:#4a1714; --stock-out-text:#fca5a5;
+    --hidden-bg:#2b3a4a; --hidden-text:#b6c4d4;
   }
 }
 *{box-sizing:border-box}
@@ -180,6 +182,18 @@ main{max-width:72rem;margin:0 auto;width:100%;padding:1.25rem 1rem 4rem}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:1.375rem;height:1.375rem;
   border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s ease}
 .toggle-row input:checked + .switch{background:var(--amber);border-color:var(--amber)}
+.toggle-row.toggle-visibility .toggle-title svg{color:var(--accent)}
+.toggle-row.toggle-visibility input:checked + .switch{background:var(--accent);border-color:var(--accent)}
+.hidden-badge{display:inline-flex;align-items:center;gap:.25rem;border-radius:999px;
+  background:var(--hidden-bg);color:var(--hidden-text);
+  padding:.125rem .5rem;font-size:.75rem;font-weight:700;line-height:1.5}
+.hidden-badge svg{flex-shrink:0}
+.catalog-count{margin:1rem 0 0;text-align:center;font-size:.875rem;color:var(--dim)}
+.load-more-wrap{display:flex;justify-content:center;margin-top:.75rem}
+.load-more-wrap .btn{min-width:min(100%,16rem);padding:.75rem 1.5rem}
+.featured-hidden-warn{margin:.5rem 0 0;border:1px solid var(--border);border-radius:10px;
+  background:var(--featured-bg);color:var(--featured-text);
+  padding:.625rem .75rem;font-size:.875rem;font-weight:600;line-height:1.45}
 .toggle-row input:checked + .switch::after{transform:translateX(1.25rem)}
 .toggle-row input:focus-visible + .switch{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.switch,.switch::after{transition:none}}
@@ -628,6 +642,43 @@ function stockBadgeHtml(product){
   if(n<=3)return '<span class="stock-badge low">Poucas unidades: '+n+'</span>';
   return '<span class="stock-badge ok">Disponível: '+n+'</span>';
 }
+/* Mostrar ou não no catálogo do cliente: coluna booleana
+   voxellab_produtos.visivel_catalogo (padrão true), criada pelo
+   ocultar_catalogo.sql, que também faz a view pública
+   voxellab_catalogo_publico excluir as peças ocultas. Peça oculta
+   continua aqui na gestão inteira: produtos, edição, preços, vendas,
+   estoque e histórico. Enquanto o SQL não roda, toda peça é tratada
+   como visível e salvar como oculta avisa para rodar o arquivo. */
+var visivelColumnMissing=false;
+function isVisibleInCatalog(product){
+  return !product||product.visibleInCatalog!==false;
+}
+function hiddenBadgeHtml(product){
+  return isVisibleInCatalog(product)?""
+    :'<span class="hidden-badge">'+icon("eyeOff",12)+'Oculto do catálogo</span>';
+}
+function visibilityFilterOptionsHtml(current,products){
+  var hiddenCount=products.filter(function(p){return !isVisibleInCatalog(p);}).length;
+  var visibleCount=products.length-hiddenCount;
+  var opts=[
+    ["Todos","Catálogo do cliente: Todos ("+products.length+")"],
+    ["visiveis","Só visíveis no catálogo ("+visibleCount+")"],
+    ["ocultos","Ocultos ("+hiddenCount+")"]];
+  return opts.map(function(opt){
+    return '<option value="'+opt[0]+'"'+(opt[0]===current?" selected":"")+'>'+
+      esc(opt[1])+'</option>';
+  }).join("");
+}
+function matchesVisibility(product,filter){
+  if(filter==="visiveis")return isVisibleInCatalog(product);
+  if(filter==="ocultos")return !isVisibleInCatalog(product);
+  return true;
+}
+function visibilityEmptyPhrase(filter){
+  if(filter==="visiveis")return " visível no catálogo";
+  if(filter==="ocultos")return " oculto do catálogo";
+  return "";
+}
 function categoryOf(product){
   return product&&product.category?product.category:inferCategory(product?product.name:"");
 }
@@ -704,7 +755,9 @@ var ICONS={
   dollar:'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15.5 9.5c-.6-1-2-1.5-3.5-1.5-2 0-3.5 1-3.5 2.3 0 3.4 7 1.7 7 4.4 0 1.3-1.6 2.3-3.5 2.3-1.6 0-3-.6-3.6-1.6"/>',
   chevL:'<path d="m15 18-6-6 6-6"/>',
   chevR:'<path d="m9 18 6-6-6-6"/>',
-  spool:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'
+  spool:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>'
 };
 function icon(name,size){
   size=size||19;
@@ -732,13 +785,15 @@ function friendlyError(status,body){
   if(status===403||code==="42501"||/permission denied|row-level security/i.test(message)){
     return new Error("O Supabase recusou o acesso (permissão). Confira se o login e as permissões das tabelas voxellab_* estão criados no projeto voxellab-3d.");
   }
-  if(/(categoria|destaque|selo|estoque)/i.test(message)&&
+  if(/(categoria|destaque|selo|estoque|visivel_catalogo)/i.test(message)&&
       (code==="PGRST204"||code==="42703"||/column|coluna|schema cache/i.test(message))){
     var missingEstoque=/estoque/i.test(message);
     var missingCatalog=/categoria|destaque|selo/i.test(message);
+    var missingVisivel=/visivel_catalogo/i.test(message);
     var sqlFiles=[];
     if(missingCatalog)sqlFiles.push("categorias_destaques.sql");
     if(missingEstoque)sqlFiles.push("estoque.sql");
+    if(missingVisivel)sqlFiles.push("ocultar_catalogo.sql");
     var colErr=new Error("Uma coluna nova ainda não existe no Supabase. Rode "+
       (sqlFiles.length>1?"os arquivos ":"o arquivo ")+sqlFiles.join(" e ")+
       " no SQL Editor do projeto voxellab-3d.");
@@ -747,6 +802,7 @@ function friendlyError(status,body){
     colErr.featuredColumnMissing=/destaque/i.test(message);
     colErr.seloColumnMissing=/selo/i.test(message);
     colErr.estoqueColumnMissing=missingEstoque;
+    colErr.visivelColumnMissing=missingVisivel;
     return colErr;
   }
   if(code==="42P01"||code==="PGRST205"||/does not exist|Could not find the table/i.test(message)){
@@ -761,11 +817,13 @@ function friendlyError(status,body){
 function isMissingColumnError(err){
   return !!(err&&(err.missingColumn||err.categoryColumnMissing||
     err.featuredColumnMissing||err.seloColumnMissing||err.estoqueColumnMissing||
+    err.visivelColumnMissing||
     err.code==="PGRST204"||
-    (/(categoria|destaque|selo|estoque)/i.test(err.message||"")&&
-     /(coluna|column|schema cache|categorias_destaques\.sql|estoque\.sql)/i.test(err.message||""))));
+    (/(categoria|destaque|selo|estoque|visivel_catalogo)/i.test(err.message||"")&&
+     /(coluna|column|schema cache|categorias_destaques\.sql|estoque\.sql|ocultar_catalogo\.sql)/i.test(err.message||""))));
 }
-/* Qual coluna o erro apontou ("categoria", "destaque", "selo" ou todas, quando
+/* Qual coluna o erro apontou ("categoria", "destaque", "selo",
+   "estoque", "visivel_catalogo" ou todas, quando
    a mensagem não deixa claro) — para salvar o resto sem só ela. */
 function missingColumnsOf(err){
   var cols=[];
@@ -773,7 +831,9 @@ function missingColumnsOf(err){
   if(err&&err.featuredColumnMissing)cols.push("destaque");
   if(err&&err.seloColumnMissing)cols.push("selo");
   if(err&&err.estoqueColumnMissing)cols.push("estoque");
-  if(cols.length===0&&isMissingColumnError(err))cols=["categoria","destaque","selo","estoque"];
+  if(err&&err.visivelColumnMissing)cols.push("visivel_catalogo");
+  if(cols.length===0&&isMissingColumnError(err))
+    cols=["categoria","destaque","selo","estoque","visivel_catalogo"];
   return cols;
 }
 /* Falha de rede (fetch rejeitado) não é senha errada: o navegador nem
@@ -876,6 +936,7 @@ function mapProduct(row){
     featured:row.destaque==null?inferFeatured(row.nome):!!row.destaque,
     selo:normalizeSelo(row.selo),
     stock:row.estoque==null?0:Math.max(0,Math.floor(Number(row.estoque)||0)),
+    visibleInCatalog:row.visivel_catalogo==null?true:!!row.visivel_catalogo,
     sheetQty:row.sheet_qty||0,sheetProfitCents:row.sheet_profit_cents||0};
 }
 function mapSale(row){
@@ -923,20 +984,25 @@ function deleteFilament(id){
 }
 var DEFAULT_SETTINGS={filamentPerGram:0.113,hourCost:1.5,marginPercent:70};
 function getProducts(){
-  /* Pede categoria, destaque, selo e estoque explicitamente; se o
-     categorias_destaques.sql ou o estoque.sql ainda não rodou, volta
-     para select=* e a categoria/destaque exibidos são inferidos pelo
-     nome da peça, com toda peça sem selo e quantidade disponível 0. */
+  /* Pede categoria, destaque, selo, estoque e visivel_catalogo
+     explicitamente; se o categorias_destaques.sql, o estoque.sql ou o
+     ocultar_catalogo.sql ainda não rodou, volta para select=* e a
+     categoria/destaque exibidos são inferidos pelo nome da peça, com
+     toda peça sem selo, quantidade disponível 0 e visível no catálogo. */
   return rest("voxellab_produtos?select=id,nome,descricao,gramas,minutos,"+
-    "preco_manual_cents,image_url,categoria,destaque,selo,estoque,sheet_qty,sheet_profit_cents&order=nome.asc")
-    .then(function(rows){estoqueColumnMissing=false;return rows;})
+    "preco_manual_cents,image_url,categoria,destaque,selo,estoque,visivel_catalogo,sheet_qty,sheet_profit_cents&order=nome.asc")
+    .then(function(rows){
+      estoqueColumnMissing=false;visivelColumnMissing=false;return rows;})
     .catch(function(err){
       if(isMissingColumnError(err)){
         if(err.estoqueColumnMissing)estoqueColumnMissing=true;
+        if(err.visivelColumnMissing)visivelColumnMissing=true;
         return rest("voxellab_produtos?select=*&order=nome.asc")
           .then(function(rows){
             if(rows.length&&Object.prototype.hasOwnProperty.call(rows[0],"estoque"))
               estoqueColumnMissing=false;
+            if(rows.length&&Object.prototype.hasOwnProperty.call(rows[0],"visivel_catalogo"))
+              visivelColumnMissing=false;
             return rows;
           });
       }
@@ -969,6 +1035,8 @@ function productRow(input){
   if(input.selo!==undefined)row.selo=normalizeSelo(input.selo)||null;
   if(input.stock!==undefined)
     row.estoque=Math.max(0,Math.floor(Number(input.stock)||0));
+  if(input.visibleInCatalog!==undefined)
+    row.visivel_catalogo=!!input.visibleInCatalog;
   return row;
 }
 function patchProduct(id,row){
@@ -987,12 +1055,19 @@ var SELO_SQL_WARNING="O selo não foi gravado porque a coluna selo "+
 var ESTOQUE_SQL_WARNING="A quantidade disponível não foi gravada porque a coluna estoque "+
   "ainda não existe no Supabase. Rode o arquivo estoque.sql no SQL Editor "+
   "do projeto voxellab-3d e ajuste a quantidade de novo.";
+var VISIVEL_SQL_WARNING="A opção de mostrar ou ocultar no catálogo não foi gravada porque a "+
+  "coluna visivel_catalogo ainda não existe no Supabase. Rode o arquivo "+
+  "ocultar_catalogo.sql no SQL Editor do projeto voxellab-3d e salve a peça de novo "+
+  "na aba Edição. Até lá, a peça continua aparecendo no catálogo do cliente.";
 function sqlWarningsFor(stripped){
   var warnings=[];
   if(stripped.indexOf("categoria")>=0)warnings.push(CATEGORY_SQL_WARNING);
   if(stripped.indexOf("destaque")>=0)warnings.push(FEATURED_SQL_WARNING);
   if(stripped.indexOf("selo")>=0)warnings.push(SELO_SQL_WARNING);
   if(stripped.indexOf("estoque")>=0)warnings.push(ESTOQUE_SQL_WARNING);
+  if(stripped.indexOf("visivel_catalogo")>=0){
+    visivelColumnMissing=true;warnings.push(VISIVEL_SQL_WARNING);
+  }
   return warnings;
 }
 function withoutColumns(row,cols){
@@ -1000,7 +1075,8 @@ function withoutColumns(row,cols){
   for(var k in row)if(cols.indexOf(k)<0)rest2[k]=row[k];
   return rest2;
 }
-/* Se categoria, destaque e/ou selo ainda não existem no Supabase, salva todo o
+/* Se categoria, destaque, selo, estoque e/ou visivel_catalogo ainda
+   não existem no Supabase, salva todo o
    resto sem a coluna que faltou e devolve o aviso para mostrar ao Tony,
    em vez de perder as alterações. Tenta de novo a cada coluna apontada,
    para não descartar a que já existe. */
@@ -1189,8 +1265,10 @@ var state={
   tab:"catalogo",menuOpen:false,data:null,loading:false,loadError:"",
   notice:"",noticeTimer:null,
   editProductId:null,saleProductId:null,
-  catalogQuery:"",catalogSort:"nome",catalogCategory:"Todos",catalogOnlyFeatured:false,catalogSelo:"Todos",detailId:null,
+  catalogQuery:"",catalogSort:"nome",catalogCategory:"Todos",catalogOnlyFeatured:false,catalogSelo:"Todos",
+  catalogVisibility:"Todos",catalogVisibleCount:30,detailId:null,
   productsQuery:"",productsCategory:"Todos",productsOnlyFeatured:false,productsSelo:"Todos",
+  productsVisibility:"Todos",
   productsStock:"Todos",creating:false,
   calcQuery:"",
   editQuery:"",editSelectedId:null,
@@ -1230,10 +1308,13 @@ function filtered(products,query){
   if(!q)return products;
   return products.filter(function(p){
     var stockTerms=stockOf(p)>0?"disponivel com estoque":"esgotado sem estoque";
+    var visibilityTerms=isVisibleInCatalog(p)
+      ?"visivel no catalogo mostrar no catalogo"
+      :"oculto oculto do catalogo fora do catalogo nao mostrar";
     return normalize(p.name).indexOf(q)>=0||normalize(p.description).indexOf(q)>=0||
       normalize(categoryOf(p)).indexOf(q)>=0||
       (p.selo&&normalize(p.selo).indexOf(q)>=0)||
-      stockTerms.indexOf(q)>=0||
+      stockTerms.indexOf(q)>=0||visibilityTerms.indexOf(q)>=0||
       (p.featured&&("destaque".indexOf(q)>=0||"mais vendidos".indexOf(q)>=0));});
 }
 function productById(id){
@@ -1334,6 +1415,7 @@ function render(){
     btn.addEventListener("click",function(){
       if(state.tab==="filamentos")captureFilamentDraft();
       state.tab=btn.getAttribute("data-tab");state.menuOpen=false;
+      if(state.tab==="catalogo")state.catalogVisibleCount=CATALOG_PAGE_SIZE;
       window.scrollTo(0,0);render();
     });
   });
@@ -1476,15 +1558,18 @@ function bindLogin(){
 }
 
 /* ---------------- catálogo ---------------- */
+var CATALOG_PAGE_SIZE=30;
 function catalogHtml(){
   var products=state.data.products,settings=state.data.settings;
   var counts=categoryCounts(products);
   var featuredCount=products.filter(function(p){return p.featured;}).length;
+  var hiddenCount=products.filter(function(p){return !isVisibleInCatalog(p);}).length;
   var list=filtered(products,state.catalogQuery).filter(function(p){
     return (state.catalogCategory==="Todos"||
       normalize(categoryOf(p))===normalize(state.catalogCategory))&&
       (!state.catalogOnlyFeatured||p.featured)&&
-      matchesSelo(p,state.catalogSelo);
+      matchesSelo(p,state.catalogSelo)&&
+      matchesVisibility(p,state.catalogVisibility);
   }).slice();
   if(state.catalogSort==="menor"||state.catalogSort==="maior"){
     list.sort(function(a,b){
@@ -1499,17 +1584,26 @@ function catalogHtml(){
       ?"Nenhum produto cadastrado ainda. Cadastre na aba Produtos."
       :state.catalogOnlyFeatured&&featuredCount===0
         ?"Nenhum destaque marcado ainda. Abra a peça na aba Edição e ligue “Destaque no Mais vendidos”."
+      :state.catalogVisibility==="ocultos"&&hiddenCount===0
+        ?"Nenhuma peça oculta do catálogo. Para ocultar, abra a peça na aba Edição e desmarque “Mostrar no catálogo”."
       :state.catalogQuery
         ?"Nenhum produto encontrado para “"+esc(state.catalogQuery)+"”"+
           (state.catalogCategory!=="Todos"?" em "+esc(state.catalogCategory):"")+
           (state.catalogOnlyFeatured?" nos destaques":"")+
-          esc(seloEmptyPhrase(state.catalogSelo))+"."
+          esc(seloEmptyPhrase(state.catalogSelo))+
+          esc(visibilityEmptyPhrase(state.catalogVisibility))+"."
         :"Nenhum produto "+(state.catalogOnlyFeatured?"em destaque ":"")+
           (state.catalogCategory!=="Todos"?"em "+esc(state.catalogCategory)+" ":"")+
           (state.catalogSelo!=="Todos"?esc(seloEmptyPhrase(state.catalogSelo).trim())+" ":"")+
+          (state.catalogVisibility!=="Todos"
+            ?esc(visibilityEmptyPhrase(state.catalogVisibility).trim())+" ":"")+
           "ainda.")+'</p>';
   }else{
-    body='<div class="grid-catalog">'+list.map(function(p){
+    /* Mostra 30 de cada vez; o botão Ver mais libera os próximos 30. */
+    var shownCount=Math.min(state.catalogVisibleCount||CATALOG_PAGE_SIZE,list.length);
+    var shownList=list.slice(0,shownCount);
+    var remaining=list.length-shownCount;
+    body='<div class="grid-catalog">'+shownList.map(function(p){
       var calc=calcOf(p.grams,p.minutes,p.manualPriceCents,settings);
       return '<button type="button" class="catalog-card" data-detail="'+p.id+'" '+
         'aria-label="Ver detalhes de '+esc(p.name)+'">'+
@@ -1517,13 +1611,19 @@ function catalogHtml(){
         '<span class="body" style="display:block">'+
           '<span class="name" style="display:block">'+esc(p.name)+'</span>'+
           '<span class="badge-row"><span class="cat-badge">'+esc(categoryOf(p))+'</span>'+
-            featuredBadgeHtml(p)+seloBadgeHtml(p)+'</span>'+
+            featuredBadgeHtml(p)+seloBadgeHtml(p)+hiddenBadgeHtml(p)+'</span>'+
           '<span class="desc">'+esc(p.description||(p.grams+"g de filamento · "+fmtTime(p.minutes)+" de impressão"))+'</span>'+
           '<span class="price num" style="display:block">'+fmtBRL(calc.finalCents)+'</span>'+
           (p.manualPriceCents!=null?'<span class="adjusted">preço ajustado</span>':"")+
           '<span style="display:block">'+stockBadgeHtml(p)+'</span>'+
         '</span></button>';
-    }).join("")+'</div>';
+    }).join("")+'</div>'+
+    '<p class="catalog-count num" role="status">Mostrando '+shownCount+' de '+
+      list.length+(list.length===1?" item":" itens")+'</p>'+
+    (remaining>0
+      ?'<div class="load-more-wrap"><button type="button" class="btn" id="catalog-load-more">'+
+        'Ver mais ('+remaining+(remaining===1?" restante":" restantes")+')</button></div>'
+      :"");
   }
   var chipCats=["Todos"].concat(allCategories(products));
   var chips='<div class="chips" role="group" aria-label="Filtrar catálogo por categoria">'+
@@ -1538,7 +1638,9 @@ function catalogHtml(){
       '" id="catalog-only-featured" aria-pressed="'+state.catalogOnlyFeatured+'">'+
       '<span class="star-ico">'+icon("star",14)+'</span>Só destaques'+
       '<span class="num">'+featuredCount+'</span></button></div>';
-  return '<section>'+sectionTitle("Catálogo geral",products.length+" itens no catálogo geral da VoxelLab")+
+  return '<section>'+sectionTitle("Catálogo geral",
+      products.length+" itens na gestão · "+(products.length-hiddenCount)+
+      " no catálogo do cliente"+(hiddenCount?" · "+hiddenCount+" oculto"+(hiddenCount===1?"":"s"):""))+
     '<div class="toolbar"><div class="grow">'+
       searchBoxHtml("catalog-search",state.catalogQuery,"Buscar no catálogo","Buscar produto…")+'</div>'+
       '<select class="input" id="catalog-sort" aria-label="Ordenar catálogo">'+
@@ -1547,24 +1649,41 @@ function catalogHtml(){
         '<option value="maior"'+(state.catalogSort==="maior"?" selected":"")+'>Ordenar: maior preço</option>'+
       '</select>'+
       '<select class="input" id="catalog-selo" aria-label="Filtrar catálogo por selo">'+
-        seloFilterOptionsHtml(state.catalogSelo)+'</select></div>'+chips+body+'</section>';
+        seloFilterOptionsHtml(state.catalogSelo)+'</select>'+
+      '<select class="input" id="catalog-visibility" aria-label="Filtrar por visibilidade no catálogo do cliente">'+
+        visibilityFilterOptionsHtml(state.catalogVisibility,products)+'</select></div>'+chips+body+'</section>';
 }
 function bindCatalog(){
-  bindSearch("catalog-search","catalogQuery",render);
+  /* Qualquer busca ou filtro volta a mostrar só os primeiros 30. */
+  function resetCatalogPage(){state.catalogVisibleCount=CATALOG_PAGE_SIZE;}
+  bindSearch("catalog-search","catalogQuery",function(){resetCatalogPage();render();});
   var sort=$("catalog-sort");
-  if(sort)sort.addEventListener("change",function(){state.catalogSort=sort.value;render();});
+  if(sort)sort.addEventListener("change",function(){
+    state.catalogSort=sort.value;resetCatalogPage();render();});
   var catalogSelo=$("catalog-selo");
   if(catalogSelo)catalogSelo.addEventListener("change",function(){
-    state.catalogSelo=catalogSelo.value;render();
+    state.catalogSelo=catalogSelo.value;resetCatalogPage();render();
+  });
+  var catalogVisibility=$("catalog-visibility");
+  if(catalogVisibility)catalogVisibility.addEventListener("change",function(){
+    state.catalogVisibility=catalogVisibility.value;resetCatalogPage();render();
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-catalog-cat]"),function(btn){
     btn.addEventListener("click",function(){
-      state.catalogCategory=btn.getAttribute("data-catalog-cat");render();
+      state.catalogCategory=btn.getAttribute("data-catalog-cat");
+      resetCatalogPage();render();
     });
   });
   var onlyFeatured=$("catalog-only-featured");
   if(onlyFeatured)onlyFeatured.addEventListener("click",function(){
-    state.catalogOnlyFeatured=!state.catalogOnlyFeatured;render();
+    state.catalogOnlyFeatured=!state.catalogOnlyFeatured;resetCatalogPage();render();
+  });
+  var loadMore=$("catalog-load-more");
+  if(loadMore)loadMore.addEventListener("click",function(){
+    state.catalogVisibleCount=(state.catalogVisibleCount||CATALOG_PAGE_SIZE)+CATALOG_PAGE_SIZE;
+    render();
+    var again=$("catalog-load-more");
+    if(again)again.focus();
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-detail]"),function(btn){
     btn.addEventListener("click",function(){
@@ -1580,7 +1699,11 @@ function renderModal(){
   var soldNew=state.data.sales.filter(function(s){return s.productId===product.id;})
     .reduce(function(sum,s){return sum+s.quantity;},0);
   var specs=[["Categoria",categoryOf(product)],
-    ["Mais vendidos",product.featured?"Destaque":"Não"],
+    ["Catálogo do cliente",isVisibleInCatalog(product)
+      ?"Visível":"Oculto — não aparece para o cliente"],
+    ["Mais vendidos",product.featured
+      ?(isVisibleInCatalog(product)?"Destaque":"Destaque, mas oculto — fora do Mais vendidos")
+      :"Não"],
     ["Selo",product.selo||"Sem selo"],
     ["Quantidade disponível",
       String(stockOf(product))+(stockOf(product)===0?" (esgotado)":"")],
@@ -1597,7 +1720,7 @@ function renderModal(){
         '<h3 style="margin:0;font-size:1.5rem">'+esc(product.name)+'</h3>'+
         '<p class="num" style="margin:0;font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--accent-strong)">'+fmtBRL(calc.finalCents)+'</p></div>'+
       '<p class="badge-row" style="margin:.5rem 0 0">'+featuredBadgeHtml(product)+
-        seloBadgeHtml(product)+stockBadgeHtml(product)+'</p>'+
+        seloBadgeHtml(product)+hiddenBadgeHtml(product)+stockBadgeHtml(product)+'</p>'+
       (product.description?'<p class="dim" style="margin:.5rem 0 0">'+esc(product.description)+'</p>':"")+
       '<dl class="spec-grid">'+specs.map(function(sp){
         return '<div class="spec"><dt>'+sp[0]+'</dt><dd class="num">'+esc(sp[1])+'</dd></div>';
@@ -1627,11 +1750,13 @@ function productsHtml(){
   var filterCats=allCategories(products);
   var featuredCount=products.filter(function(p){return p.featured;}).length;
   var withStockCount=products.filter(function(p){return stockOf(p)>0;}).length;
+  var hiddenCount=products.filter(function(p){return !isVisibleInCatalog(p);}).length;
   var list=filtered(products,state.productsQuery).filter(function(p){
     return (state.productsCategory==="Todos"||
       normalize(categoryOf(p))===normalize(state.productsCategory))&&
       (!state.productsOnlyFeatured||p.featured)&&
       matchesSelo(p,state.productsSelo)&&
+      matchesVisibility(p,state.productsVisibility)&&
       (state.productsStock==="Todos"||
         (state.productsStock==="com"&&stockOf(p)>0)||
         (state.productsStock==="sem"&&stockOf(p)===0));
@@ -1647,15 +1772,20 @@ function productsHtml(){
   }else if(list.length===0){
     body+='<p class="empty">'+(state.productsOnlyFeatured&&featuredCount===0
       ?"Nenhum destaque marcado ainda. Abra a peça na aba Edição e ligue “Destaque no Mais vendidos”."
+      :state.productsVisibility==="ocultos"&&hiddenCount===0
+        ?"Nenhuma peça oculta do catálogo. Para ocultar, abra a peça na aba Edição e desmarque “Mostrar no catálogo”."
       :state.productsQuery
         ?"Nenhum produto encontrado para “"+esc(state.productsQuery)+"”"+
           (state.productsCategory!=="Todos"?" em "+esc(state.productsCategory):"")+
           (state.productsOnlyFeatured?" nos destaques":"")+
-          esc(seloEmptyPhrase(state.productsSelo))+esc(stockPhrase)+"."
+          esc(seloEmptyPhrase(state.productsSelo))+esc(stockPhrase)+
+          esc(visibilityEmptyPhrase(state.productsVisibility))+"."
         :"Nenhum produto "+(state.productsOnlyFeatured?"em destaque ":"")+
           (state.productsCategory!=="Todos"?"em "+esc(state.productsCategory)+" ":"")+
           (state.productsSelo!=="Todos"?esc(seloEmptyPhrase(state.productsSelo).trim())+" ":"")+
           (stockPhrase?esc(stockPhrase.trim())+" ":"")+
+          (state.productsVisibility!=="Todos"
+            ?esc(visibilityEmptyPhrase(state.productsVisibility).trim())+" ":"")+
           "ainda.")+'</p>';
   }else{
     body+='<ul class="rows">'+list.map(function(p){
@@ -1666,7 +1796,7 @@ function productsHtml(){
         '<span>'+icon("clock",14)+fmtTime(p.minutes)+'</span>'+
         '<span>custo '+fmtBRL(calc.costCents)+'</span>'+
         '<span class="cat-badge">'+esc(categoryOf(p))+'</span>'+featuredBadgeHtml(p)+
-        seloBadgeHtml(p)+'</p></div>'+
+        seloBadgeHtml(p)+hiddenBadgeHtml(p)+'</p></div>'+
         '<p class="row-price num">'+fmtBRL(calc.finalCents)+'</p>'+
         '<button type="button" class="edit-btn" data-edit="'+p.id+'" aria-label="Editar '+esc(p.name)+'">'+icon("pen",18)+'</button>'+
         '</div>'+
@@ -1694,6 +1824,8 @@ function productsHtml(){
       '</select>'+
       '<select class="input" id="products-selo" aria-label="Filtrar produtos por selo">'+
         seloFilterOptionsHtml(state.productsSelo)+'</select>'+
+      '<select class="input" id="products-visibility" aria-label="Filtrar produtos por visibilidade no catálogo do cliente">'+
+        visibilityFilterOptionsHtml(state.productsVisibility,products)+'</select>'+
       '<select class="input" id="products-stock" aria-label="Filtrar produtos por estoque">'+
         '<option value="Todos"'+(state.productsStock==="Todos"?" selected":"")+'>Estoque: Todos</option>'+
         '<option value="com"'+(state.productsStock==="com"?" selected":"")+'>Só com estoque ('+withStockCount+')</option>'+
@@ -1722,6 +1854,10 @@ function bindProducts(){
   var productsStock=$("products-stock");
   if(productsStock)productsStock.addEventListener("change",function(){
     state.productsStock=productsStock.value;render();
+  });
+  var productsVisibility=$("products-visibility");
+  if(productsVisibility)productsVisibility.addEventListener("change",function(){
+    state.productsVisibility=productsVisibility.value;render();
   });
   /* +/− da quantidade disponível: salva direto no Supabase. */
   function bindStockButtons(attr,delta){
@@ -1828,13 +1964,30 @@ function productFormHtml(product){
           (estoqueColumnMissing
             ?' Para salvar essa quantidade, rode o arquivo estoque.sql no Supabase (projeto voxellab-3d).'
             :"")+'</p></div>'+
+        '<div><label class="toggle-row toggle-visibility">'+
+          '<span><span class="toggle-title">'+icon("eye",17)+'Mostrar no catálogo</span>'+
+          '<span class="hint">Desmarcado, a peça some do catálogo do cliente, '+
+            'mas continua aqui na gestão e nas vendas.</span>'+
+          (visivelColumnMissing
+            ?'<span class="hint">Para salvar essa opção, rode o arquivo '+
+              'ocultar_catalogo.sql no Supabase (projeto voxellab-3d).</span>'
+            :"")+
+          '</span>'+
+          '<input type="checkbox" id="pf-visible"'+
+            ((!product||isVisibleInCatalog(product))?" checked":"")+' />'+
+          '<span class="switch" aria-hidden="true"></span>'+
+        '</label></div>'+
         '<div><label class="toggle-row">'+
           '<span><span class="toggle-title">'+icon("star",17)+'Destaque no Mais vendidos</span>'+
           '<span class="hint">Marcado, aparece na parte Mais vendidos do catálogo.</span></span>'+
           '<input type="checkbox" id="pf-featured"'+
             (product&&product.featured?" checked":"")+' />'+
           '<span class="switch" aria-hidden="true"></span>'+
-        '</label></div>'+
+        '</label>'+
+        '<p class="featured-hidden-warn" id="pf-featured-hidden-warn" role="status" hidden>'+
+          'Esta peça está em destaque, mas oculta: o oculto vence, então ela não vai '+
+          'aparecer no Mais vendidos nem no catálogo do cliente. Para voltar a aparecer, '+
+          'marque “Mostrar no catálogo”.</p></div>'+
         '<div class="cols3">'+
           '<div><label class="label" for="pf-grams">Gramas (g)</label>'+
           '<input class="input" id="pf-grams" inputmode="decimal" value="'+grams+'" placeholder="0" /></div>'+
@@ -1890,6 +2043,16 @@ function bindProductForm(product,onDone){
     $(id).addEventListener("input",refreshCalc);
   });
   refreshCalc();
+
+  /* Destaque + oculto: o oculto vence (a view pública exclui a peça,
+     então ela também sai do Mais vendidos). Avisa na hora. */
+  function refreshFeaturedHiddenWarn(){
+    var warn=$("pf-featured-hidden-warn");
+    if(warn)warn.hidden=!($("pf-featured").checked&&!$("pf-visible").checked);
+  }
+  $("pf-featured").addEventListener("change",refreshFeaturedHiddenWarn);
+  $("pf-visible").addEventListener("change",refreshFeaturedHiddenWarn);
+  refreshFeaturedHiddenWarn();
 
   /* Criar categoria: entra na lista da sessão já selecionada para esta
      peça; ao salvar a peça, o nome vai para voxellab_produtos.categoria
@@ -2033,6 +2196,13 @@ function bindProductForm(product,onDone){
       minutes:v.totalMinutes,manualPriceCents:v.manualCents,
       category:$("pf-category").value,featured:$("pf-featured").checked,
       selo:$("pf-selo").value};
+    /* Mostrar no catálogo: manda true/false sempre que a coluna já
+       existe. Enquanto o ocultar_catalogo.sql não roda, só tenta
+       gravar quando a peça é ocultada — aí o aviso explica o SQL —
+       e salvar visível não fica avisando à toa. */
+    var visibleValue=$("pf-visible").checked;
+    if(!visivelColumnMissing||!visibleValue)
+      input.visibleInCatalog=visibleValue;
     /* Só manda o estoque quando ele muda (ou nasce maior que 0): assim,
        enquanto o estoque.sql não roda, salvar o resto não fica avisando. */
     if(product?stockValue!==stockOf(product):stockValue>0)input.stock=stockValue;
@@ -2209,6 +2379,7 @@ function editHtml(){
           '<span class="dim num" style="display:block;font-size:.875rem">'+p.grams+'g · '+fmtTime(p.minutes)+
             ' · '+esc(categoryOf(p))+(p.featured?' · Destaque':'')+
             (p.selo?' · '+esc(p.selo):'')+
+            (isVisibleInCatalog(p)?'':' · Oculto do catálogo')+
             ' · Disponível: '+stockOf(p)+'</span></span>'+
           '<span class="num accent-strong" style="font-family:var(--font-display);font-weight:700">'+
             fmtBRL(calc.finalCents)+'</span>'+
@@ -2344,7 +2515,8 @@ function saleFormHtml(sale,presetProductId){
       (sale?"":'<div class="span2"><label class="label" for="'+prefix+'product">Produto vendido</label>'+
         '<select class="input" id="'+prefix+'product">'+products.map(function(p){
           return '<option value="'+p.id+'"'+(initial&&p.id===initial.id?" selected":"")+'>'+
-            esc(p.name)+' — disponível: '+stockOf(p)+'</option>';
+            esc(p.name)+' — disponível: '+stockOf(p)+
+            (isVisibleInCatalog(p)?"":" (oculto do catálogo)")+'</option>';
         }).join("")+'</select></div>')+
       '<div><label class="label" for="'+prefix+'qty">Quantidade vendida</label>'+
       '<input class="input" id="'+prefix+'qty" inputmode="numeric" value="'+(sale?sale.quantity:1)+'" /></div>'+
