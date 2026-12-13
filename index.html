@@ -341,6 +341,12 @@ tbody tr:first-child td{border-top:0}
 .login-card h2{margin:0;font-size:1.25rem;display:flex;align-items:center;gap:.5rem}
 .login-card h2 svg{color:var(--accent)}
 .login-card .sub{margin:.5rem 0 0;font-size:.875rem;color:var(--dim)}
+.remember-row{display:flex;gap:.625rem;align-items:flex-start;margin-top:1rem;
+  border:1px solid var(--border);border-radius:10px;padding:.75rem;cursor:pointer}
+.remember-row input{width:1.25rem;height:1.25rem;margin:.125rem 0 0;flex-shrink:0;
+  accent-color:var(--accent)}
+.remember-row strong{display:block;font-weight:600}
+.remember-hint{display:block;margin-top:.125rem;font-size:.8125rem;line-height:1.45;color:var(--dim)}
 details.help{margin-top:1.25rem;border-top:1px solid var(--border);padding-top:1rem}
 details.help summary{cursor:pointer;font-weight:500;color:var(--accent-strong);padding:.25rem 0}
 details.help ol{margin:.75rem 0 0;padding-left:1.25rem;font-size:.875rem;display:grid;gap:.375rem}
@@ -772,15 +778,90 @@ function logoHtml(big){
 }
 
 /* ---------------- Supabase (login + REST + fotos) ---------------- */
-var session=null; /* fica só nesta aba aberta */
+/* Sessão do Supabase. Com "Manter conectado neste aparelho" marcado, os
+   tokens (acesso + renovação) e o e-mail ficam no localStorage deste
+   aparelho, então fechar e reabrir entra direto, sem digitar de novo.
+   Desmarcado, a sessão fica só no sessionStorage desta aba. A senha
+   nunca é guardada em lugar nenhum. "Sair" apaga os tokens dos dois. */
+var session=null;
+var SESSION_STORAGE_KEY="voxellab-gestao-sessao-v1";
+var EMAIL_STORAGE_KEY="voxellab-gestao-email-v1";
+var sessionGeneration=0; /* invalida login/renovação em andamento ao sair */
+var sessionRefreshPromise=null;
+function storageGet(storage,key){
+  try{return storage?storage.getItem(key):null;}catch(e){return null;}
+}
+function storageSet(storage,key,value){
+  try{if(storage)storage.setItem(key,value);return true;}catch(e){return false;}
+}
+function storageRemove(storage,key){
+  try{if(storage)storage.removeItem(key);}catch(e){}
+}
+function localStore(){try{return window.localStorage;}catch(e){return null;}}
+function tabStore(){try{return window.sessionStorage;}catch(e){return null;}}
+function setLoginNotice(msg){
+  if(typeof state!=="undefined"&&state)state.loginMessage=msg||"";
+}
+function rememberEmail(email){
+  if(email)storageSet(localStore(),EMAIL_STORAGE_KEY,String(email));
+}
+function rememberedEmail(){
+  return storageGet(localStore(),EMAIL_STORAGE_KEY)||"";
+}
+function persistSession(){
+  if(!session)return;
+  var saved=JSON.stringify({version:1,accessToken:session.accessToken||"",
+    refreshToken:session.refreshToken||"",expiresAt:session.expiresAt||0,
+    email:session.email||""});
+  if(session.persist==="local"){
+    storageSet(localStore(),SESSION_STORAGE_KEY,saved);
+    storageRemove(tabStore(),SESSION_STORAGE_KEY);
+  }else{
+    storageSet(tabStore(),SESSION_STORAGE_KEY,saved);
+    storageRemove(localStore(),SESSION_STORAGE_KEY);
+  }
+  rememberEmail(session.email);
+}
+function clearStoredSession(){
+  session=null;
+  sessionGeneration++;
+  sessionRefreshPromise=null;
+  storageRemove(localStore(),SESSION_STORAGE_KEY);
+  storageRemove(tabStore(),SESSION_STORAGE_KEY);
+  /* o e-mail continua lembrado só para preencher o campo */
+}
+function readStoredSession(storage,persist){
+  var raw=storageGet(storage,SESSION_STORAGE_KEY);
+  if(!raw)return null;
+  try{
+    var saved=JSON.parse(raw);
+    if(!saved||typeof saved.refreshToken!=="string"||!saved.refreshToken)
+      throw new Error("sessão guardada inválida");
+    return {accessToken:typeof saved.accessToken==="string"?saved.accessToken:"",
+      refreshToken:saved.refreshToken,
+      expiresAt:Number(saved.expiresAt)||0,
+      email:typeof saved.email==="string"?saved.email:"",
+      persist:persist};
+  }catch(e){
+    storageRemove(storage,SESSION_STORAGE_KEY);
+    return null;
+  }
+}
+function restoreStoredSession(){
+  session=readStoredSession(localStore(),"local")||
+    readStoredSession(tabStore(),"session");
+  if(session)rememberEmail(session.email);
+  return !!session;
+}
 function AuthError(msg){var e=new Error(msg);e.auth=true;return e;}
 function friendlyError(status,body){
   var code="",message="";
   try{var p=JSON.parse(body);code=p.code||"";message=p.message||p.error||"";}
   catch(e){message=String(body||"").slice(0,200);}
   if(status===401||/jwt expired|invalid jwt/i.test(message)){
-    session=null;
-    return AuthError("Sua sessão no Supabase venceu. Entre de novo para continuar.");
+    clearStoredSession();
+    setLoginNotice("Sua sessão expirou, entra de novo.");
+    return AuthError("Sua sessão expirou, entra de novo.");
   }
   if(status===403||code==="42501"||/permission denied|row-level security/i.test(message)){
     return new Error("O Supabase recusou o acesso (permissão). Confira se o login e as permissões das tabelas voxellab_* estão criados no projeto voxellab-3d.");
@@ -872,8 +953,9 @@ function testConnection(){
     function(r){return {reachable:true,status:r.status};},
     function(){return {reachable:false};});
 }
-function authRequest(path,body){return authAttempt(path,body,0);}
-function authAttempt(path,body,attempt){
+function authRequest(path,body,remember){return authAttempt(path,body,0,remember);}
+function authAttempt(path,body,attempt,remember){
+  var generation=sessionGeneration;
   return fetchTimed(SUPABASE_URL+"/auth/v1/"+path,{method:"POST",
     headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
     body:JSON.stringify(body)}).then(function(r){
@@ -881,27 +963,73 @@ function authAttempt(path,body,attempt){
       if(!r.ok){
         var msg="";
         try{var p=JSON.parse(text);msg=p.msg||p.message||p.error_description||"";}catch(e){msg=text.slice(0,200);}
-        if(/invalid login credentials/i.test(msg))throw new Error("E-mail ou senha incorretos. Confira e tente de novo.");
-        throw new Error(msg||"Não consegui entrar no Supabase.");
+        var authErr=new Error(/invalid login credentials/i.test(msg)
+          ?"E-mail ou senha incorretos. Confira e tente de novo."
+          :(msg||"Não consegui entrar no Supabase."));
+        authErr.status=r.status;
+        throw authErr;
       }
+      if(generation!==sessionGeneration)
+        throw AuthError("Sua sessão expirou, entra de novo.");
       var d=JSON.parse(text);
+      var previous=session;
       session={accessToken:d.access_token,refreshToken:d.refresh_token,
-        expiresAt:Date.now()+d.expires_in*1000,
-        email:(d.user&&d.user.email)||(session&&session.email)||""};
+        expiresAt:d.expires_at?d.expires_at*1000
+          :Date.now()+(Number(d.expires_in)||3600)*1000,
+        email:(d.user&&d.user.email)||body.email||(previous&&previous.email)||"",
+        persist:remember===true?"local"
+          :remember===false?"session"
+          :((previous&&previous.persist)||"session")};
+      persistSession();
       return session;
     });
   },function(){
     if(attempt<2)return delay(800*(attempt+1)).then(function(){
-      return authAttempt(path,body,attempt+1);});
+      return authAttempt(path,body,attempt+1,remember);});
     throw networkError();
   });
 }
-function signIn(email,password){return authRequest("token?grant_type=password",{email:email,password:password});}
+function signIn(email,password,remember){
+  return authRequest("token?grant_type=password",
+    {email:email,password:password},remember);
+}
+/* Token de acesso vencendo: renova com o token de renovação guardado e
+   grava os tokens novos no mesmo lugar (aparelho ou só esta aba).
+   Chamadas ao mesmo tempo dividem uma renovação só, porque o Supabase
+   troca o token de renovação a cada uso. */
 function ensureSession(){
   if(!session)return Promise.resolve(null);
-  if(session.expiresAt-Date.now()>60000)return Promise.resolve(session);
-  return authRequest("token?grant_type=refresh_token",{refresh_token:session.refreshToken})
-    .catch(function(){session=null;return null;});
+  if(session.accessToken&&session.expiresAt-Date.now()>60000)
+    return Promise.resolve(session);
+  if(sessionRefreshPromise)return sessionRefreshPromise;
+  var refreshToken=session.refreshToken;
+  sessionRefreshPromise=authRequest("token?grant_type=refresh_token",
+    {refresh_token:refreshToken}).then(function(s){
+      sessionRefreshPromise=null;
+      return s;
+    },function(err){
+      sessionRefreshPromise=null;
+      /* Sem internet ou Supabase fora do ar: mantém o login guardado
+         para tentar de novo, sem pedir a senha outra vez. */
+      if(err&&(err.network||err.status>=500))throw err;
+      clearStoredSession();
+      setLoginNotice("Sua sessão expirou, entra de novo.");
+      return null;
+    });
+  return sessionRefreshPromise;
+}
+/* Sair: apaga os tokens deste aparelho/aba na hora e avisa o Supabase
+   para invalidar a sessão lá também (sem travar a tela se falhar). */
+function signOut(){
+  var accessToken=session&&session.accessToken;
+  clearStoredSession();
+  setLoginNotice("");
+  if(accessToken){
+    fetchTimed(SUPABASE_URL+"/auth/v1/logout",{method:"POST",
+      headers:{apikey:SUPABASE_ANON_KEY,
+        Authorization:"Bearer "+accessToken}},10000)
+      .catch(function(){});
+  }
 }
 function authHeaders(){
   return {apikey:SUPABASE_ANON_KEY,
@@ -910,7 +1038,9 @@ function authHeaders(){
 function rest(path,init){return restAttempt(path,init||{},0);}
 function restAttempt(path,init,attempt){
   return ensureSession().then(function(s){
-    if(!s)throw AuthError("Entre com seu login do Supabase para ver e salvar os produtos.");
+    if(!s)throw AuthError(
+      (typeof state!=="undefined"&&state&&state.loginMessage)||
+      "Sua sessão expirou, entra de novo.");
     var headers=authHeaders();headers["Content-Type"]="application/json";
     if(init.headers)for(var k in init.headers)headers[k]=init.headers[k];
     return fetchTimed(SUPABASE_URL+"/rest/v1/"+path,
@@ -1263,7 +1393,7 @@ var TABS=[
 ];
 var state={
   tab:"catalogo",menuOpen:false,data:null,loading:false,loadError:"",
-  notice:"",noticeTimer:null,
+  notice:"",noticeTimer:null,loginMessage:"",
   editProductId:null,saleProductId:null,
   catalogQuery:"",catalogSort:"nome",catalogCategory:"Todos",catalogOnlyFeatured:false,catalogSelo:"Todos",
   catalogVisibility:"Todos",catalogVisibleCount:30,detailId:null,
@@ -1289,7 +1419,9 @@ function notify(msg){
     msg&&msg.length>90?10000:5000);
 }
 function fail(err){
-  if(err&&err.auth){state.data=null;render();notify(err.message);return;}
+  if(err&&err.auth){
+    state.data=null;state.loginMessage=err.message;render();notify(err.message);return;
+  }
   notify("Não deu certo: "+(err&&err.message?err.message:"tente de novo."));
 }
 function reload(keepTab){
@@ -1299,7 +1431,9 @@ function reload(keepTab){
     state.data=data;state.loading=false;render();
   }).catch(function(err){
     state.loading=false;
-    if(err&&err.auth){state.data=null;render();notify(err.message);}
+    if(err&&err.auth){
+      state.data=null;state.loginMessage=err.message;render();notify(err.message);
+    }
     else{state.loadError=err.message;render();}
   });
 }
@@ -1369,17 +1503,20 @@ function render(){
   }).join("");
 
   var drawerFoot="";
-  if(state.data){
-    var s=state.data.settings;
-    drawerFoot='<div class="drawer-foot"><div class="drawer-stats">'+
-      '<div><p>Produtos</p><strong class="num">'+state.data.products.length+'</strong></div>'+
-      '<div><p>Vendas registradas</p><strong class="small num">'+fmtBRL(totalSold)+'</strong></div></div>'+
-      '<p class="drawer-formula">Fórmula: R$ '+String(s.filamentPerGram).replace(".",",")+'/g + '+
-      fmtBRL(Math.round(s.hourCost*100))+'/h · margem de '+s.marginPercent+'%</p>'+
-      '<p class="drawer-saved">'+icon("database",14)+'Salvo no Supabase · fotos incluídas</p>'+
-      (session?'<p class="drawer-user"><span>'+esc(session.email)+'</span>'+
-        '<button type="button" id="btn-signout">Sair</button></p>':"")+
-      '</div>';
+  if(session){
+    drawerFoot='<div class="drawer-foot">';
+    if(state.data){
+      var s=state.data.settings;
+      drawerFoot+='<div class="drawer-stats">'+
+        '<div><p>Produtos</p><strong class="num">'+state.data.products.length+'</strong></div>'+
+        '<div><p>Vendas registradas</p><strong class="small num">'+fmtBRL(totalSold)+'</strong></div></div>'+
+        '<p class="drawer-formula">Fórmula: R$ '+String(s.filamentPerGram).replace(".",",")+'/g + '+
+        fmtBRL(Math.round(s.hourCost*100))+'/h · margem de '+s.marginPercent+'%</p>'+
+        '<p class="drawer-saved">'+icon("database",14)+'Salvo no Supabase · fotos incluídas</p>';
+    }
+    drawerFoot+='<p class="drawer-user"><span title="'+esc(session.email)+'">'+
+      esc(session.email)+'</span>'+
+      '<button type="button" id="btn-signout">Sair</button></p></div>';
   }
 
   app.innerHTML=
@@ -1421,7 +1558,10 @@ function render(){
   });
   var signout=$("btn-signout");
   if(signout)signout.addEventListener("click",function(){
-    session=null;state.data=null;state.menuOpen=false;state.tab="catalogo";render();
+    signOut();
+    state.data=null;state.loading=false;state.loadError="";
+    state.menuOpen=false;state.tab="catalogo";render();
+    notify("Você saiu. Neste aparelho, o login guardado foi apagado.");
   });
   bindMain();
   renderToast();
@@ -1490,11 +1630,18 @@ function loginHtml(){
     '(projeto voxellab-3d). Entre com o login que você criou lá para continuar.</p>'+
     '<form id="login-form"><div class="form-grid" style="margin-top:1rem">'+
       '<div><label class="label" for="login-email">E-mail</label>'+
-      '<input class="input" id="login-email" type="email" autocomplete="username" placeholder="seu@email.com" /></div>'+
+      '<input class="input" id="login-email" name="email" type="email" autocomplete="username" placeholder="seu@email.com" value="'+esc(rememberedEmail())+'" /></div>'+
       '<div><label class="label" for="login-password">Senha</label>'+
-      '<input class="input" id="login-password" type="password" autocomplete="current-password" placeholder="Sua senha" /></div>'+
+      '<input class="input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Sua senha" /></div>'+
     '</div>'+
-    '<div class="error-box" id="login-error" role="alert" hidden></div>'+
+    '<label class="remember-row" for="login-remember">'+
+      '<input type="checkbox" id="login-remember" name="remember" checked />'+
+      '<span><strong>Manter conectado neste aparelho</strong>'+
+      '<span class="remember-hint">Marcado, você continua conectado neste aparelho. '+
+      'Não marque em computador de outra pessoa.</span></span></label>'+
+    '<div class="error-box" id="login-error" role="alert"'+
+      (state.loginMessage?'':' hidden')+'>'+
+      (state.loginMessage?'<p>'+esc(state.loginMessage)+'</p>':'')+'</div>'+
     '<button type="submit" class="btn" id="login-submit" style="margin-top:1rem;width:100%">Entrar e carregar meus produtos</button>'+
     '</form>'+
     '<button type="button" class="btn-ghost" id="btn-test-conn" style="margin-top:.5rem;width:100%">Testar conexão com o Supabase</button>'+
@@ -1524,14 +1671,19 @@ function bindLogin(){
   form.addEventListener("submit",function(e){
     e.preventDefault();
     var email=$("login-email").value.trim(),password=$("login-password").value;
+    var rememberEl=$("login-remember");
+    var remember=!rememberEl||rememberEl.checked;
     var errEl=$("login-error"),btn=$("login-submit");
     if(!email||!password){
       showLoginError(new Error("Informe o e-mail e a senha do seu login da VoxelLab."));
       return;
     }
-    errEl.hidden=true;btn.disabled=true;btn.textContent="Entrando…";
-    signIn(email,password).then(function(){
-      notify("Conectado ao Supabase. Carregando seus produtos…");
+    errEl.hidden=true;state.loginMessage="";
+    btn.disabled=true;btn.textContent="Entrando…";
+    signIn(email,password,remember).then(function(){
+      notify(remember
+        ?"Conectado ao Supabase. Neste aparelho, você continua conectado."
+        :"Conectado ao Supabase só nesta aba. Carregando seus produtos…");
       return reload();
     }).catch(function(err){
       btn.disabled=false;btn.textContent="Entrar e carregar meus produtos";
@@ -3545,7 +3697,13 @@ setInterval(function(){
   if(state.tab==="edicao"&&(state.editSelectedId||state.editProductId))return;
   getState().then(function(data){state.data=data;render();}).catch(function(){});
 },30000);
-render();
+if(restoreStoredSession()){
+  state.loading=true;
+  render();
+  reload();
+}else{
+  render();
+}
 </script>
 </body>
 </html>
