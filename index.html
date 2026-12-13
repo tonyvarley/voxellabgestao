@@ -221,9 +221,35 @@ ul.rows>li:first-child{border-top:0}
 .product-form{display:flex;flex-direction:column;gap:1rem}
 @media(min-width:640px){.product-form{flex-direction:row}.photo-col{width:11rem;flex-shrink:0}}
 .photo-btn{position:relative;display:block;width:100%;aspect-ratio:1;overflow:hidden;border-radius:10px;
-  border:1px dashed var(--border);background:var(--surface-alt);padding:0;color:var(--dim)}
-.photo-btn img{width:100%;height:100%;object-fit:cover;background:#fff;display:block}
-.photo-btn .ph-in{display:flex;height:100%;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;font-size:.875rem;font-weight:500}
+  border:2px dashed var(--silver);background:var(--surface-alt);padding:0;color:var(--dim);
+  transition:border-color .15s ease,background .15s ease,box-shadow .15s ease}
+.photo-btn:hover{border-color:var(--accent)}
+.photo-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.photo-btn img{width:100%;height:100%;object-fit:cover;background:#fff;display:block;
+  pointer-events:none;-webkit-user-drag:none;transition:opacity .15s ease}
+.photo-btn .ph-in{display:flex;height:100%;flex-direction:column;align-items:center;justify-content:center;
+  gap:.5rem;padding:1rem;text-align:center;font-size:.875rem;pointer-events:none;transition:opacity .15s ease}
+.photo-btn .ph-in svg{color:var(--accent);flex-shrink:0}
+.photo-drop-title{font-weight:600;color:var(--text);line-height:1.35}
+.photo-drop-sub{font-size:.8125rem;line-height:1.4}
+.photo-hint{margin:.5rem 0 0;font-size:.8125rem;line-height:1.45;color:var(--dim)}
+.only-touch{display:none}
+@media (hover:none) and (pointer:coarse){
+  .only-pointer{display:none}
+  .only-touch{display:inline}
+}
+/* Arrastando um arquivo por cima da foto: destaque azul da VoxelLab. */
+.photo-btn.drag-over{border-color:var(--accent);border-style:solid;background:var(--surface-alt);
+  background:color-mix(in srgb,var(--accent) 14%,var(--surface));
+  box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent-strong)}
+.photo-btn.drag-over img,.photo-btn.drag-over .ph-in{opacity:.35}
+.photo-btn.drag-over::after{content:"Solte a foto aqui";position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);border-radius:999px;background:var(--accent);color:var(--on-accent);
+  padding:.5rem .875rem;font-size:.875rem;font-weight:700;white-space:nowrap;pointer-events:none;
+  box-shadow:0 4px 14px rgba(4,40,90,.35)}
+@media (prefers-reduced-motion:reduce){
+  .photo-btn,.photo-btn img,.photo-btn .ph-in{transition:none}
+}
 .calc-strip{margin-top:1rem;display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;border-radius:10px;
   background:var(--surface-alt);padding:.75rem;font-size:.875rem}
 @media(min-width:640px){.calc-strip{grid-template-columns:repeat(5,1fr)}}
@@ -875,6 +901,23 @@ function pickImage(file){
   });
 }
 
+/* Só imagem entra na foto: pelo tipo do arquivo e, quando o navegador
+   não informa o tipo (acontece ao colar), pela extensão. */
+function isImageFile(file){
+  if(!file)return false;
+  if(file.type)return file.type.indexOf("image/")===0;
+  return /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i.test(file.name||"");
+}
+function firstImageFile(files){
+  for(var i=0;i<(files||[]).length;i++)
+    if(isImageFile(files[i]))return files[i];
+  return null;
+}
+function eventHasFiles(e){
+  var types=e&&e.dataTransfer&&e.dataTransfer.types;
+  return !!types&&Array.prototype.indexOf.call(types,"Files")>=0;
+}
+
 /* ---------------- estado do app ---------------- */
 var TABS=[
   {id:"catalogo",label:"Catálogo",icon:"grid"},
@@ -895,6 +938,9 @@ var state={
   pricesQuery:"",onlyManual:false,
   editingSaleId:null,confirmDeleteSaleId:null,saleFormKey:0
 };
+/* Quem recebe o Ctrl+V de imagem agora (o formulário de produto aberto,
+   na Edição ou no Novo produto). Trocado a cada formulário aberto. */
+var photoPasteHandler=null;
 function notify(msg){
   state.notice=msg;renderToast();
   clearTimeout(state.noticeTimer);
@@ -1039,6 +1085,17 @@ function renderToast(){
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"&&state.menuOpen){state.menuOpen=false;render();}
   if(e.key==="Escape"&&state.detailId){state.detailId=null;renderModal();}
+});
+/* Soltar um arquivo fora da zona da foto não pode fazer o navegador
+   sair da gestão e abrir o arquivo. */
+window.addEventListener("dragover",function(e){
+  if(eventHasFiles(e))e.preventDefault();
+});
+window.addEventListener("drop",function(e){
+  if(eventHasFiles(e))e.preventDefault();
+});
+document.addEventListener("paste",function(e){
+  if(photoPasteHandler)photoPasteHandler(e);
 });
 
 function mainHtml(){
@@ -1384,6 +1441,21 @@ function goEdit(id){
 }
 
 /* ---------------- formulário de produto (novo / edição) ---------------- */
+/* A foto aceita três jeitos: arrastar o arquivo pra cima dela, clicar
+   para escolher ou colar com Ctrl+V. No celular, o toque continua
+   abrindo a galeria/câmera como antes. */
+function photoPlaceholderHtml(){
+  return '<span class="ph-in" id="pf-photo-ph">'+icon("image",32)+
+    '<span class="photo-drop-title">'+
+      '<span class="only-pointer">Arraste a foto pra cá</span>'+
+      '<span class="only-touch">Toque para escolher a foto</span></span>'+
+    '<span class="photo-drop-sub only-pointer">ou clique para escolher · cole com Ctrl+V</span>'+
+    '<span class="photo-drop-sub only-touch">da galeria ou da câmera</span></span>';
+}
+function photoHintHtml(){
+  return '<span class="only-pointer">Arraste outra foto pra cá, clique para trocar ou cole com Ctrl+V.</span>'+
+    '<span class="only-touch">Toque na foto para trocar.</span>';
+}
 function productFormHtml(product){
   var settings=state.data.settings;
   var grams=product?String(product.grams).replace(".",","):"";
@@ -1393,18 +1465,22 @@ function productFormHtml(product){
   var currentCategory=product?categoryOf(product):"Figuras";
   var calc=calcOf(product?product.grams:0,product?product.minutes:0,
     product?product.manualPriceCents:null,settings);
+  var hasPhoto=!!(product&&product.imageUrl);
   return '<div class="card pad" id="product-form">'+
     '<div class="product-form">'+
       '<div class="photo-col"><span class="label">Foto do produto</span>'+
         '<button type="button" class="photo-btn" id="pf-photo-btn" aria-label="'+
-          (product&&product.imageUrl?"Trocar foto do produto":"Inserir foto do produto")+'">'+
-          (product&&product.imageUrl
-            ?'<img id="pf-photo-img" src="'+esc(product.imageUrl)+'" alt="Foto do produto" />'
-            :'<span class="ph-in" id="pf-photo-ph">'+icon("image",32)+'<span>Inserir imagem</span></span>')+
+          (hasPhoto
+            ?"Trocar foto do produto: arraste outra foto pra cá, clique para escolher ou cole com Ctrl+V"
+            :"Inserir foto do produto: arraste a foto pra cá, clique para escolher ou cole com Ctrl+V")+'">'+
+          (hasPhoto
+            ?'<img id="pf-photo-img" src="'+esc(product.imageUrl)+'" alt="Foto do produto" draggable="false" />'
+            :photoPlaceholderHtml())+
         '</button>'+
+        '<p class="photo-hint" id="pf-photo-hint"'+(hasPhoto?"":" hidden")+'>'+photoHintHtml()+'</p>'+
         '<input type="file" id="pf-file" accept="image/*" aria-label="Arquivo da foto do produto" hidden />'+
         '<button type="button" class="link-btn danger" id="pf-remove-photo"'+
-          (product&&product.imageUrl?"":" hidden")+'>Remover foto</button>'+
+          (hasPhoto?"":" hidden")+'>Remover foto</button>'+
       '</div>'+
       '<div class="form-grid" style="flex:1">'+
         '<div><label class="label" for="pf-name">Nome do produto</label>'+
@@ -1522,23 +1598,96 @@ function bindProductForm(product,onDone){
     if(e.key==="Enter"){e.preventDefault();createCategory();}
   });
 
-  var fileInput=$("pf-file");
-  $("pf-photo-btn").addEventListener("click",function(){fileInput.click();});
-  fileInput.addEventListener("change",function(){
-    var file=fileInput.files&&fileInput.files[0];
-    fileInput.value="";
-    if(!file)return;
+  /* Foto: clicar para escolher, arrastar o arquivo pra cima da foto ou
+     colar com Ctrl+V — os três caem no mesmo caminho de antes: a
+     prévia troca na hora e o envio ao bucket voxellab-fotos acontece
+     ao salvar, junto com o image_url do produto. */
+  var photoBtn=$("pf-photo-btn"),fileInput=$("pf-file"),photoHint=$("pf-photo-hint");
+  function showPhotoError(msg){
+    var e=$("pf-error");e.textContent=msg;e.hidden=false;
+  }
+  function handlePhotoFiles(files,source){
+    var list=Array.prototype.slice.call(files||[]);
+    if(list.length===0)return;
+    var file=firstImageFile(list);
+    if(!file){
+      showPhotoError("Esse arquivo não é uma imagem. Solte uma foto em PNG, JPG ou WebP.");
+      return;
+    }
     pickImage(file).then(function(img){
       picked=img;removeImage=false;
-      $("pf-photo-btn").innerHTML='<img id="pf-photo-img" src="'+img.previewUrl+'" alt="Foto do produto" />';
+      photoBtn.innerHTML='<img id="pf-photo-img" src="'+img.previewUrl+
+        '" alt="Foto do produto" draggable="false" />';
+      photoBtn.setAttribute("aria-label",
+        "Trocar foto do produto: arraste outra foto pra cá, clique para escolher ou cole com Ctrl+V");
+      if(photoHint)photoHint.hidden=false;
       $("pf-remove-photo").hidden=false;
+      $("pf-error").hidden=true;
+      if(list.length>1)
+        notify("Você "+(source==="paste"?"colou":"soltou")+" "+list.length+
+          " arquivos — usei a primeira imagem. Salve para enviar a foto.");
+      else if(source==="drop"||source==="paste")
+        notify("Foto adicionada. Salve para enviar a foto ao Supabase.");
     }).catch(function(){
-      var e=$("pf-error");e.textContent="Não consegui ler essa imagem. Tente outra foto.";e.hidden=false;
+      showPhotoError("Não consegui ler essa imagem. Tente uma foto em PNG, JPG ou WebP.");
     });
+  }
+  photoBtn.addEventListener("click",function(){fileInput.click();});
+  fileInput.addEventListener("change",function(){
+    handlePhotoFiles(fileInput.files,"picker");
+    fileInput.value="";
   });
+  var dragDepth=0;
+  photoBtn.addEventListener("dragenter",function(e){
+    if(!eventHasFiles(e))return;
+    e.preventDefault();e.stopPropagation();
+    dragDepth++;photoBtn.classList.add("drag-over");
+  });
+  photoBtn.addEventListener("dragover",function(e){
+    if(!eventHasFiles(e))return;
+    e.preventDefault();e.stopPropagation();
+    if(e.dataTransfer)e.dataTransfer.dropEffect="copy";
+    photoBtn.classList.add("drag-over");
+  });
+  photoBtn.addEventListener("dragleave",function(){
+    dragDepth=Math.max(0,dragDepth-1);
+    if(dragDepth===0)photoBtn.classList.remove("drag-over");
+  });
+  photoBtn.addEventListener("drop",function(e){
+    e.preventDefault();e.stopPropagation();
+    dragDepth=0;photoBtn.classList.remove("drag-over");
+    handlePhotoFiles(e.dataTransfer&&e.dataTransfer.files,"drop");
+  });
+  /* Ctrl+V com imagem, com o formulário aberto — sem roubar o colar
+     de quem está digitando num campo de texto. */
+  photoPasteHandler=function(e){
+    if(!document.body||!document.body.contains(photoBtn))return;
+    var target=e.target,tag=target&&target.tagName;
+    var inputType=tag==="INPUT"?String(target.type||"text").toLowerCase():"";
+    var isTextField=tag==="TEXTAREA"||(target&&target.isContentEditable)||
+      (tag==="INPUT"&&["checkbox","radio","file","button","submit"].indexOf(inputType)<0);
+    if(isTextField)return;
+    var data=e.clipboardData;
+    if(!data)return;
+    var files=Array.prototype.slice.call(data.files||[]);
+    if(files.length===0&&data.items){
+      Array.prototype.forEach.call(data.items,function(item){
+        if(item.kind==="file"){
+          var f=item.getAsFile();
+          if(f)files.push(f);
+        }
+      });
+    }
+    if(!firstImageFile(files))return;
+    e.preventDefault();
+    handlePhotoFiles(files,"paste");
+  };
   $("pf-remove-photo").addEventListener("click",function(){
     picked=null;removeImage=true;
-    $("pf-photo-btn").innerHTML='<span class="ph-in">'+icon("image",32)+'<span>Inserir imagem</span></span>';
+    photoBtn.innerHTML=photoPlaceholderHtml();
+    photoBtn.setAttribute("aria-label",
+      "Inserir foto do produto: arraste a foto pra cá, clique para escolher ou cole com Ctrl+V");
+    if(photoHint)photoHint.hidden=true;
     $("pf-remove-photo").hidden=true;
   });
   $("pf-cancel").addEventListener("click",function(){onDone();render();});
