@@ -14,6 +14,10 @@
   --bg:#eef2f7; --surface:#ffffff; --surface-alt:#e3ebf4; --text:#12263a; --dim:#5d748c;
   --border:#d3dee9; --accent:#0070d9; --accent-strong:#0057b8; --on-accent:#ffffff;
   --silver:#8fa3b8; --green:#0b8a5f; --amber:#b45309; --danger:#c62828; --radius:14px;
+  --featured-bg:#fef0d3; --featured-text:#92400e;
+  --selo-pronta-bg:#d9f2e4; --selo-pronta-text:#065f46;
+  --selo-encomenda-bg:#dbeafe; --selo-encomenda-text:#1d4ed8;
+  --selo-personalizavel-bg:#f3e8ff; --selo-personalizavel-text:#7e22ce;
   --font-display:"Sora",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){
@@ -21,6 +25,10 @@
     --bg:#0a1622; --surface:#122334; --surface-alt:#1a3049; --text:#e8f1f9; --dim:#93a9bf;
     --border:#24405c; --accent:#2f9bff; --accent-strong:#5db3ff; --on-accent:#04182e;
     --silver:#a9bccd; --green:#2fce9b; --amber:#f5b04c; --danger:#ff7a72;
+    --featured-bg:#3d2c10; --featured-text:#fcd34d;
+    --selo-pronta-bg:#0b3527; --selo-pronta-text:#6ee7b7;
+    --selo-encomenda-bg:#172f5c; --selo-encomenda-text:#93c5fd;
+    --selo-personalizavel-bg:#3b1d5e; --selo-personalizavel-text:#d8b4fe;
   }
 }
 *{box-sizing:border-box}
@@ -117,7 +125,7 @@ main{max-width:72rem;margin:0 auto;width:100%;padding:1.25rem 1rem 4rem}
 .btn-ghost:disabled{opacity:.5}
 .btn-danger{background:var(--danger);color:#fff;border:0;border-radius:10px;padding:.5rem .75rem;font-weight:600}
 .toolbar{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1rem}
-@media(min-width:640px){.toolbar{flex-direction:row;align-items:center}.toolbar .grow{flex:1}.toolbar select{width:13rem}}
+@media(min-width:640px){.toolbar{flex-direction:row;align-items:center;flex-wrap:wrap}.toolbar .grow{flex:1;min-width:10rem}.toolbar select{width:13rem}}
 .search-wrap{position:relative;flex:1}
 .search-wrap svg{position:absolute;left:.75rem;top:50%;transform:translateY(-50%);color:var(--dim);pointer-events:none}
 .search-wrap .input{padding-left:2.5rem}
@@ -133,6 +141,49 @@ main{max-width:72rem;margin:0 auto;width:100%;padding:1.25rem 1rem 4rem}
 .thumb-md{width:4rem;height:4rem;flex-shrink:0}
 .thumb-sm{width:2.75rem;height:2.75rem;flex-shrink:0}
 .thumb-lg{width:100%;height:100%}
+
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:999px;padding:.5rem .875rem;font-weight:600;font-size:.875rem}
+.chip:hover{border-color:var(--accent)}
+.chip.active{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chip .num{opacity:.75;font-weight:500;margin-left:.375rem}
+.cat-badge{display:inline-block;border-radius:999px;background:var(--surface-alt);
+  color:var(--accent-strong);padding:.125rem .5rem;font-size:.75rem;font-weight:700;line-height:1.5}
+.catalog-card .cat-badge{margin-top:.375rem}
+.badge-row{display:flex;flex-wrap:wrap;gap:.375rem;margin-top:.375rem}
+.badge-row .cat-badge{margin-top:0}
+.featured-badge{display:inline-flex;align-items:center;gap:.25rem;border-radius:999px;
+  background:var(--featured-bg);color:var(--featured-text);
+  padding:.125rem .5rem;font-size:.75rem;font-weight:700;line-height:1.5}
+.featured-badge svg{flex-shrink:0}
+.selo-badge{display:inline-flex;align-items:center;gap:.25rem;border-radius:999px;
+  padding:.125rem .5rem;font-size:.75rem;font-weight:700;line-height:1.5}
+.selo-badge svg{flex-shrink:0}
+.selo-badge.pronta{background:var(--selo-pronta-bg);color:var(--selo-pronta-text)}
+.selo-badge.encomenda{background:var(--selo-encomenda-bg);color:var(--selo-encomenda-text)}
+.selo-badge.personalizavel{background:var(--selo-personalizavel-bg);color:var(--selo-personalizavel-text)}
+.chip{display:inline-flex;align-items:center;gap:.375rem}
+.chip .star-ico{color:var(--amber)}
+.chip.active .star-ico{color:inherit}
+.toggle-row{position:relative;display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;border:1px solid var(--border);border-radius:10px;padding:.75rem;cursor:pointer;
+  background:var(--surface)}
+.toggle-row .toggle-title{display:flex;align-items:center;gap:.375rem;font-weight:600}
+.toggle-row .toggle-title svg{color:var(--amber);flex-shrink:0}
+.toggle-row .hint{display:block;margin-top:.125rem}
+.toggle-row input{position:absolute;opacity:0;width:1px;height:1px}
+.switch{position:relative;width:3rem;height:1.75rem;flex-shrink:0;border-radius:999px;
+  background:var(--surface-alt);border:1px solid var(--border);transition:background .2s ease}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:1.375rem;height:1.375rem;
+  border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s ease}
+.toggle-row input:checked + .switch{background:var(--amber);border-color:var(--amber)}
+.toggle-row input:checked + .switch::after{transform:translateX(1.25rem)}
+.toggle-row input:focus-visible + .switch{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.switch,.switch::after{transition:none}}
+.new-cat-row{display:flex;gap:.5rem;margin-top:.5rem}
+.new-cat-row .input{flex:1;min-width:0}
+.new-cat-row .btn-ghost{flex-shrink:0}
 
 /* Catálogo */
 .grid-catalog{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem}
@@ -307,6 +358,136 @@ function calcOf(grams,minutes,manualCents,s){
     costCents:Math.round(cost*100),calcPriceCents:Math.round(calcPrice*100),
     finalCents:finalCents,profitCents:finalCents-Math.round(cost*100)};
 }
+/* Categorias, destaques e selos do catálogo. A categoria de cada peça
+   fica na coluna de texto voxellab_produtos.categoria, o destaque no
+   Mais vendidos na coluna booleana voxellab_produtos.destaque e o selo
+   na coluna de texto voxellab_produtos.selo (todas criadas pelo
+   categorias_destaques.sql, que marca POKEBOLA, VOLTREON, TNT, REPO e
+   FIDGET 2 CLICK como destaques iniciais). O selo guarda exatamente
+   "Pronta entrega", "Sob encomenda" ou "Personalizável" — vazio/null é
+   "Sem selo". Os três podem ser trocados na aba Edição. Não há tabela de categorias: uma categoria
+   nova passa a existir ao ser salva em pelo menos uma peça, e aparece
+   no catálogo público a partir daí. As 5 abaixo são as padrão; qualquer
+   outro valor de categoria presente nos produtos — ou criado nesta
+   sessão pelo campo "Nova categoria" — entra na lista também.
+   Enquanto o SQL não roda, a categoria exibida é inferida pelo nome
+   da peça, com o mesmo mapa do catálogo público, os 5 destaques
+   iniciais abaixo são tratados como destaque só para exibição e toda
+   peça fica sem selo. */
+var CATEGORIES=["Figuras","Games e Geek","Natal e Religioso","Casa e Utilidades","Fidgets"];
+var sessionCategories=[]; /* criadas nesta sessão, ainda sem peça salva */
+function inferCategory(name){
+  var n=normalize(name).toUpperCase();
+  function has(){
+    for(var i=0;i<arguments.length;i++)if(n.indexOf(arguments[i])>=0)return true;
+    return false;
+  }
+  if(has("FIDGET","MAO ARTICULADA"))return "Fidgets";
+  if(has("PRESEPIO","FAMILIA SAGRADA","MINI NOSSA SENHORA","MINI JESUS","PAPAI NOEL",
+    "ARVORE NATAL","GRINCH","ARCANJO","MARIA GRAVIDA","MINI ARVORE","CASA NATAL",
+    "POKEBOLA ORNAM"))return "Natal e Religioso";
+  if(has("VASO","SUPORTE","TROFEU FC","PORTA","BANDEJA","HELLO KITTY PINCEL",
+    "ARANHA DE PAREDE"))return "Casa e Utilidades";
+  if(has("DEAD POOL","MINE","MANDALORIAN","MANDALO","POKEBOLA","REPO","TNT","UMBREON",
+    "VENOM PIKACHU","VOLTREON","DARTH VADER","JIREN","YODA","CHAPEU SELETOR",
+    "CORUJA HP"))return "Games e Geek";
+  return "Figuras";
+}
+var FEATURED_FALLBACK_NAMES=["POKEBOLA","VOLTREON","TNT","REPO","FIDGET 2 CLICK"];
+function inferFeatured(name){
+  return FEATURED_FALLBACK_NAMES.indexOf(normalize(name).toUpperCase())>=0;
+}
+function featuredBadgeHtml(product){
+  return product&&product.featured
+    ?'<span class="featured-badge">'+icon("star",12)+'Destaque</span>':"";
+}
+var SELOS=["Pronta entrega","Sob encomenda","Personalizável"];
+function normalizeSelo(value){
+  var selo=String(value||"").trim();
+  return SELOS.indexOf(selo)>=0?selo:"";
+}
+function seloBadgeHtml(product){
+  var selo=product?normalizeSelo(product.selo):"";
+  if(!selo)return "";
+  var cls=selo==="Pronta entrega"?"pronta"
+    :selo==="Sob encomenda"?"encomenda":"personalizavel";
+  var ico=selo==="Pronta entrega"?"zap":selo==="Sob encomenda"?"clock":"pen";
+  return '<span class="selo-badge '+cls+'">'+icon(ico,12)+esc(selo)+'</span>';
+}
+function seloOptionsHtml(current){
+  var selected=normalizeSelo(current);
+  return '<option value=""'+(!selected?" selected":"")+'>Sem selo</option>'+
+    SELOS.map(function(selo){
+      return '<option value="'+esc(selo)+'"'+(selo===selected?" selected":"")+'>'+
+        esc(selo)+'</option>';
+    }).join("");
+}
+function seloFilterOptionsHtml(current){
+  var opts=["Todos"].concat(SELOS).concat(["Sem selo"]);
+  return opts.map(function(opt){
+    var label=opt==="Todos"?"Selo: Todos":opt;
+    return '<option value="'+esc(opt)+'"'+(opt===current?" selected":"")+'>'+
+      esc(label)+'</option>';
+  }).join("");
+}
+function matchesSelo(product,filter){
+  if(!filter||filter==="Todos")return true;
+  if(filter==="Sem selo")return !normalizeSelo(product.selo);
+  return normalizeSelo(product.selo)===filter;
+}
+function seloEmptyPhrase(filter){
+  if(!filter||filter==="Todos")return "";
+  return filter==="Sem selo"?" sem selo":" com selo "+filter;
+}
+function categoryOf(product){
+  return product&&product.category?product.category:inferCategory(product?product.name:"");
+}
+/* Lista completa de categorias: as 5 padrão primeiro, na ordem acima;
+   depois as demais (vindas dos produtos ou criadas nesta sessão) em
+   ordem alfabética. Duplicadas ignorando maiúsculas e acentos contam
+   como uma só, valendo a grafia já existente. */
+function findCategory(name,products){
+  var key=normalize(name);
+  var found=null;
+  allCategories(products).forEach(function(c){
+    if(!found&&normalize(c)===key)found=c;
+  });
+  return found;
+}
+function allCategories(products){
+  var list=CATEGORIES.slice(),extras=[];
+  function add(name){
+    var c=String(name||"").trim();
+    if(!c)return;
+    var key=normalize(c),exists=false;
+    list.concat(extras).forEach(function(other){
+      if(normalize(other)===key)exists=true;
+    });
+    if(!exists)extras.push(c);
+  }
+  var source=products||(typeof state!=="undefined"&&state.data?state.data.products:[]);
+  source.forEach(function(p){add(categoryOf(p));});
+  sessionCategories.forEach(add);
+  extras.sort(function(a,b){return a.localeCompare(b,"pt-BR");});
+  return list.concat(extras);
+}
+function categoryCounts(products){
+  var counts={};
+  allCategories(products).forEach(function(c){counts[c]=0;});
+  products.forEach(function(p){
+    var c=findCategory(categoryOf(p),products)||categoryOf(p);
+    counts[c]=(counts[c]||0)+1;
+  });
+  return counts;
+}
+function categoryOptionsHtml(current){
+  var opts=allCategories();
+  var selected=current?findCategory(current)||current:null;
+  if(selected&&opts.indexOf(selected)<0)opts.push(selected);
+  return opts.map(function(c){
+    return '<option value="'+esc(c)+'"'+(c===selected?" selected":"")+'>'+esc(c)+'</option>';
+  }).join("");
+}
 function $(id){return document.getElementById(id);}
 
 /* ---------------- ícones (SVG) ---------------- */
@@ -329,6 +510,8 @@ var ICONS={
   scale:'<path d="M6.5 6.5 17.5 17.5"/><circle cx="6.5" cy="6.5" r="3.5"/><circle cx="17.5" cy="17.5" r="3.5"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  star:'<path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9Z"/>',
+  zap:'<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5Z"/>',
   dollar:'<circle cx="12" cy="12" r="9"/><path d="M12 6v12M15.5 9.5c-.6-1-2-1.5-3.5-1.5-2 0-3.5 1-3.5 2.3 0 3.4 7 1.7 7 4.4 0 1.3-1.6 2.3-3.5 2.3-1.6 0-3-.6-3.6-1.6"/>'
 };
 function icon(name,size){
@@ -357,10 +540,38 @@ function friendlyError(status,body){
   if(status===403||code==="42501"||/permission denied|row-level security/i.test(message)){
     return new Error("O Supabase recusou o acesso (permissão). Confira se o login e as permissões das tabelas voxellab_* estão criados no projeto voxellab-3d.");
   }
+  if(/(categoria|destaque|selo)/i.test(message)&&
+      (code==="PGRST204"||code==="42703"||/column|coluna|schema cache/i.test(message))){
+    var colErr=new Error("Uma coluna nova (categoria, destaque ou selo) ainda não existe no Supabase. "+
+      "Rode o arquivo categorias_destaques.sql no SQL Editor do projeto voxellab-3d.");
+    colErr.missingColumn=true;colErr.code=code;
+    colErr.categoryColumnMissing=/categoria/i.test(message);
+    colErr.featuredColumnMissing=/destaque/i.test(message);
+    colErr.seloColumnMissing=/selo/i.test(message);
+    return colErr;
+  }
   if(code==="42P01"||code==="PGRST205"||/does not exist|Could not find the table/i.test(message)){
     return new Error("As tabelas da VoxelLab ainda não foram criadas no Supabase (projeto voxellab-3d).");
   }
-  return new Error(message||("O Supabase respondeu com erro "+status+"."));
+  var generic=new Error(message||("O Supabase respondeu com erro "+status+"."));
+  generic.code=code;
+  return generic;
+}
+function isMissingColumnError(err){
+  return !!(err&&(err.missingColumn||err.categoryColumnMissing||
+    err.featuredColumnMissing||err.seloColumnMissing||err.code==="PGRST204"||
+    (/(categoria|destaque|selo)/i.test(err.message||"")&&
+     /(coluna|column|schema cache|categorias_destaques\.sql)/i.test(err.message||""))));
+}
+/* Qual coluna o erro apontou ("categoria", "destaque", "selo" ou todas, quando
+   a mensagem não deixa claro) — para salvar o resto sem só ela. */
+function missingColumnsOf(err){
+  var cols=[];
+  if(err&&err.categoryColumnMissing)cols.push("categoria");
+  if(err&&err.featuredColumnMissing)cols.push("destaque");
+  if(err&&err.seloColumnMissing)cols.push("selo");
+  if(cols.length===0&&isMissingColumnError(err))cols=["categoria","destaque","selo"];
+  return cols;
 }
 /* Falha de rede (fetch rejeitado) não é senha errada: o navegador nem
    conseguiu falar com o Supabase. Causas comuns: sem internet, abrir o
@@ -457,6 +668,10 @@ function restAttempt(path,init,attempt){
 function mapProduct(row){
   return {id:row.id,name:row.nome,description:row.descricao||"",grams:Number(row.gramas)||0,
     minutes:row.minutos||0,manualPriceCents:row.preco_manual_cents,imageUrl:row.image_url,
+    category:(row.categoria&&String(row.categoria).trim())
+      ?String(row.categoria).trim():inferCategory(row.nome),
+    featured:row.destaque==null?inferFeatured(row.nome):!!row.destaque,
+    selo:normalizeSelo(row.selo),
     sheetQty:row.sheet_qty||0,sheetProfitCents:row.sheet_profit_cents||0};
 }
 function mapSale(row){
@@ -465,9 +680,22 @@ function mapSale(row){
     soldOn:row.data_venda,note:row.observacao||""};
 }
 var DEFAULT_SETTINGS={filamentPerGram:0.113,hourCost:1.5,marginPercent:70};
+function getProducts(){
+  /* Pede categoria, destaque e selo explicitamente; se o
+     categorias_destaques.sql ainda não rodou, volta para select=* e a
+     categoria/destaque exibidos são inferidos pelo nome da peça, com
+     toda peça sem selo. */
+  return rest("voxellab_produtos?select=id,nome,descricao,gramas,minutos,"+
+    "preco_manual_cents,image_url,categoria,destaque,selo,sheet_qty,sheet_profit_cents&order=nome.asc")
+    .catch(function(err){
+      if(isMissingColumnError(err))
+        return rest("voxellab_produtos?select=*&order=nome.asc");
+      throw err;
+    });
+}
 function getState(){
   return Promise.all([
-    rest("voxellab_produtos?select=*&order=nome.asc"),
+    getProducts(),
     rest("voxellab_vendas?select=*&order=data_venda.desc,created_at.desc"),
     rest("voxellab_config?select=*&id=eq.1")
   ]).then(function(res){
@@ -484,11 +712,53 @@ function productRow(input){
   if(input.grams!==undefined)row.gramas=input.grams;
   if(input.minutes!==undefined)row.minutos=input.minutes;
   if(input.manualPriceCents!==undefined)row.preco_manual_cents=input.manualPriceCents;
+  if(input.category!==undefined)row.categoria=input.category;
+  if(input.featured!==undefined)row.destaque=!!input.featured;
+  if(input.selo!==undefined)row.selo=normalizeSelo(input.selo)||null;
   return row;
 }
 function patchProduct(id,row){
   return rest("voxellab_produtos?id=eq."+id,{method:"PATCH",
     headers:{Prefer:"return=minimal"},body:JSON.stringify(row)});
+}
+var CATEGORY_SQL_WARNING="A categoria não foi gravada porque a coluna categoria "+
+  "ainda não existe no Supabase. Rode o arquivo categorias_destaques.sql no SQL Editor "+
+  "do projeto voxellab-3d e salve a categoria de novo na aba Edição.";
+var FEATURED_SQL_WARNING="O destaque não foi gravado porque a coluna destaque "+
+  "ainda não existe no Supabase. Rode o arquivo categorias_destaques.sql no SQL Editor "+
+  "do projeto voxellab-3d e salve o destaque de novo na aba Edição.";
+var SELO_SQL_WARNING="O selo não foi gravado porque a coluna selo "+
+  "ainda não existe no Supabase. Rode o arquivo categorias_destaques.sql no SQL Editor "+
+  "do projeto voxellab-3d e salve o selo de novo na aba Edição.";
+function sqlWarningsFor(stripped){
+  var warnings=[];
+  if(stripped.indexOf("categoria")>=0)warnings.push(CATEGORY_SQL_WARNING);
+  if(stripped.indexOf("destaque")>=0)warnings.push(FEATURED_SQL_WARNING);
+  if(stripped.indexOf("selo")>=0)warnings.push(SELO_SQL_WARNING);
+  return warnings;
+}
+function withoutColumns(row,cols){
+  var rest2={};
+  for(var k in row)if(cols.indexOf(k)<0)rest2[k]=row[k];
+  return rest2;
+}
+/* Se categoria, destaque e/ou selo ainda não existem no Supabase, salva todo o
+   resto sem a coluna que faltou e devolve o aviso para mostrar ao Tony,
+   em vez de perder as alterações. Tenta de novo a cada coluna apontada,
+   para não descartar a que já existe. */
+function patchProductKeepingRest(id,row,stripped){
+  stripped=stripped||[];
+  return patchProduct(id,row).then(function(){
+    var warnings=sqlWarningsFor(stripped);
+    if(warnings.length===0)return null;
+    return "As outras alterações foram salvas, mas "+
+      warnings.map(function(w){return w.charAt(0).toLowerCase()+w.slice(1);}).join(" ");
+  }).catch(function(err){
+    if(!isMissingColumnError(err))throw err;
+    var cols=missingColumnsOf(err).filter(function(c){return c in row;});
+    if(cols.length===0)throw err;
+    return patchProductKeepingRest(id,withoutColumns(row,cols),stripped.concat(cols));
+  });
 }
 function uploadPhoto(productId,blob){
   var path=productId+"-"+Date.now()+".jpg";
@@ -516,13 +786,31 @@ function deletePhotoByUrl(imageUrl){
     {method:"DELETE",headers:authHeaders()}).catch(function(){});
 }
 function createProduct(input,photoBlob){
-  return rest("voxellab_produtos",{method:"POST",headers:{Prefer:"return=representation"},
-    body:JSON.stringify([productRow(input)])}).then(function(rows){
+  var row=productRow(input),warning=null;
+  function insert(r,stripped){
+    stripped=stripped||[];
+    return rest("voxellab_produtos",{method:"POST",headers:{Prefer:"return=representation"},
+      body:JSON.stringify([r])}).then(function(rows){
+        var warnings=sqlWarningsFor(stripped);
+        if(warnings.length>0)
+          warning="Produto cadastrado, mas "+
+            warnings.map(function(w){return w.charAt(0).toLowerCase()+w.slice(1);}).join(" ");
+        return rows;
+      }).catch(function(err){
+        if(!isMissingColumnError(err))throw err;
+        var cols=missingColumnsOf(err).filter(function(c){return c in r;});
+        if(cols.length===0)throw err;
+        return insert(withoutColumns(r,cols),stripped.concat(cols));
+      });
+  }
+  return insert(row).then(function(rows){
     var created=rows[0];
     if(!created)throw new Error("Não foi possível cadastrar o produto no Supabase.");
-    if(!photoBlob)return created.id;
+    if(!photoBlob)return {id:created.id,saveWarning:warning};
     return uploadPhoto(created.id,photoBlob).then(function(url){
-      return patchProduct(created.id,{image_url:url}).then(function(){return created.id;});
+      return patchProduct(created.id,{image_url:url}).then(function(){
+        return {id:created.id,saveWarning:warning};
+      });
     }).catch(function(err){
       throw new Error("Produto cadastrado, mas a foto não subiu: "+err.message);
     });
@@ -539,7 +827,11 @@ function updateProduct(id,input,photoBlob,removeImage,currentImageUrl){
   }else if(removeImage){
     row.image_url=null;deletePhotoByUrl(currentImageUrl);
   }
-  return prep.then(function(){return patchProduct(id,row);});
+  return prep.then(function(){
+    return patchProductKeepingRest(id,row).then(function(warning){
+      return {id:id,saveWarning:warning};
+    });
+  });
 }
 function deleteProduct(id,imageUrl){
   return rest("voxellab_produtos?id=eq."+id,{method:"DELETE"})
@@ -596,8 +888,8 @@ var state={
   tab:"catalogo",menuOpen:false,data:null,loading:false,loadError:"",
   notice:"",noticeTimer:null,
   editProductId:null,saleProductId:null,
-  catalogQuery:"",catalogSort:"nome",detailId:null,
-  productsQuery:"",creating:false,
+  catalogQuery:"",catalogSort:"nome",catalogCategory:"Todos",catalogOnlyFeatured:false,catalogSelo:"Todos",detailId:null,
+  productsQuery:"",productsCategory:"Todos",productsOnlyFeatured:false,productsSelo:"Todos",creating:false,
   calcQuery:"",
   editQuery:"",editSelectedId:null,
   pricesQuery:"",onlyManual:false,
@@ -606,7 +898,8 @@ var state={
 function notify(msg){
   state.notice=msg;renderToast();
   clearTimeout(state.noticeTimer);
-  state.noticeTimer=setTimeout(function(){state.notice="";renderToast();},5000);
+  state.noticeTimer=setTimeout(function(){state.notice="";renderToast();},
+    msg&&msg.length>90?10000:5000);
 }
 function fail(err){
   if(err&&err.auth){state.data=null;render();notify(err.message);return;}
@@ -627,7 +920,10 @@ function filtered(products,query){
   var q=normalize(query);
   if(!q)return products;
   return products.filter(function(p){
-    return normalize(p.name).indexOf(q)>=0||normalize(p.description).indexOf(q)>=0;});
+    return normalize(p.name).indexOf(q)>=0||normalize(p.description).indexOf(q)>=0||
+      normalize(categoryOf(p)).indexOf(q)>=0||
+      (p.selo&&normalize(p.selo).indexOf(q)>=0)||
+      (p.featured&&("destaque".indexOf(q)>=0||"mais vendidos".indexOf(q)>=0));});
 }
 function productById(id){
   return state.data?state.data.products.find(function(p){return p.id===id;}):null;
@@ -856,7 +1152,14 @@ function bindLogin(){
 /* ---------------- catálogo ---------------- */
 function catalogHtml(){
   var products=state.data.products,settings=state.data.settings;
-  var list=filtered(products,state.catalogQuery).slice();
+  var counts=categoryCounts(products);
+  var featuredCount=products.filter(function(p){return p.featured;}).length;
+  var list=filtered(products,state.catalogQuery).filter(function(p){
+    return (state.catalogCategory==="Todos"||
+      normalize(categoryOf(p))===normalize(state.catalogCategory))&&
+      (!state.catalogOnlyFeatured||p.featured)&&
+      matchesSelo(p,state.catalogSelo);
+  }).slice();
   if(state.catalogSort==="menor"||state.catalogSort==="maior"){
     list.sort(function(a,b){
       var pa=calcOf(a.grams,a.minutes,a.manualPriceCents,settings).finalCents;
@@ -868,7 +1171,17 @@ function catalogHtml(){
   if(list.length===0){
     body='<p class="empty">'+(products.length===0
       ?"Nenhum produto cadastrado ainda. Cadastre na aba Produtos."
-      :"Nenhum produto encontrado para “"+esc(state.catalogQuery)+"”.")+'</p>';
+      :state.catalogOnlyFeatured&&featuredCount===0
+        ?"Nenhum destaque marcado ainda. Abra a peça na aba Edição e ligue “Destaque no Mais vendidos”."
+      :state.catalogQuery
+        ?"Nenhum produto encontrado para “"+esc(state.catalogQuery)+"”"+
+          (state.catalogCategory!=="Todos"?" em "+esc(state.catalogCategory):"")+
+          (state.catalogOnlyFeatured?" nos destaques":"")+
+          esc(seloEmptyPhrase(state.catalogSelo))+"."
+        :"Nenhum produto "+(state.catalogOnlyFeatured?"em destaque ":"")+
+          (state.catalogCategory!=="Todos"?"em "+esc(state.catalogCategory)+" ":"")+
+          (state.catalogSelo!=="Todos"?esc(seloEmptyPhrase(state.catalogSelo).trim())+" ":"")+
+          "ainda.")+'</p>';
   }else{
     body='<div class="grid-catalog">'+list.map(function(p){
       var calc=calcOf(p.grams,p.minutes,p.manualPriceCents,settings);
@@ -877,12 +1190,27 @@ function catalogHtml(){
         '<span class="ph" style="display:block">'+thumbHtml(p,"lg")+'</span>'+
         '<span class="body" style="display:block">'+
           '<span class="name" style="display:block">'+esc(p.name)+'</span>'+
+          '<span class="badge-row"><span class="cat-badge">'+esc(categoryOf(p))+'</span>'+
+            featuredBadgeHtml(p)+seloBadgeHtml(p)+'</span>'+
           '<span class="desc">'+esc(p.description||(p.grams+"g de filamento · "+fmtTime(p.minutes)+" de impressão"))+'</span>'+
           '<span class="price num" style="display:block">'+fmtBRL(calc.finalCents)+'</span>'+
           (p.manualPriceCents!=null?'<span class="adjusted">preço ajustado</span>':"")+
         '</span></button>';
     }).join("")+'</div>';
   }
+  var chipCats=["Todos"].concat(allCategories(products));
+  var chips='<div class="chips" role="group" aria-label="Filtrar catálogo por categoria">'+
+    chipCats.map(function(c){
+      var count=c==="Todos"?products.length:(counts[c]||0);
+      var active=state.catalogCategory===c;
+      return '<button type="button" class="chip'+(active?" active":"")+
+        '" data-catalog-cat="'+esc(c)+'" aria-pressed="'+active+'">'+esc(c)+
+        '<span class="num">'+count+'</span></button>';
+    }).join("")+
+    '<button type="button" class="chip'+(state.catalogOnlyFeatured?" active":"")+
+      '" id="catalog-only-featured" aria-pressed="'+state.catalogOnlyFeatured+'">'+
+      '<span class="star-ico">'+icon("star",14)+'</span>Só destaques'+
+      '<span class="num">'+featuredCount+'</span></button></div>';
   return '<section>'+sectionTitle("Catálogo geral",products.length+" itens no catálogo geral da VoxelLab")+
     '<div class="toolbar"><div class="grow">'+
       searchBoxHtml("catalog-search",state.catalogQuery,"Buscar no catálogo","Buscar produto…")+'</div>'+
@@ -890,12 +1218,27 @@ function catalogHtml(){
         '<option value="nome"'+(state.catalogSort==="nome"?" selected":"")+'>Ordenar: nome</option>'+
         '<option value="menor"'+(state.catalogSort==="menor"?" selected":"")+'>Ordenar: menor preço</option>'+
         '<option value="maior"'+(state.catalogSort==="maior"?" selected":"")+'>Ordenar: maior preço</option>'+
-      '</select></div>'+body+'</section>';
+      '</select>'+
+      '<select class="input" id="catalog-selo" aria-label="Filtrar catálogo por selo">'+
+        seloFilterOptionsHtml(state.catalogSelo)+'</select></div>'+chips+body+'</section>';
 }
 function bindCatalog(){
   bindSearch("catalog-search","catalogQuery",render);
   var sort=$("catalog-sort");
   if(sort)sort.addEventListener("change",function(){state.catalogSort=sort.value;render();});
+  var catalogSelo=$("catalog-selo");
+  if(catalogSelo)catalogSelo.addEventListener("change",function(){
+    state.catalogSelo=catalogSelo.value;render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-catalog-cat]"),function(btn){
+    btn.addEventListener("click",function(){
+      state.catalogCategory=btn.getAttribute("data-catalog-cat");render();
+    });
+  });
+  var onlyFeatured=$("catalog-only-featured");
+  if(onlyFeatured)onlyFeatured.addEventListener("click",function(){
+    state.catalogOnlyFeatured=!state.catalogOnlyFeatured;render();
+  });
   Array.prototype.forEach.call(document.querySelectorAll("[data-detail]"),function(btn){
     btn.addEventListener("click",function(){
       state.detailId=btn.getAttribute("data-detail");renderModal();
@@ -909,7 +1252,10 @@ function renderModal(){
   var calc=calcOf(product.grams,product.minutes,product.manualPriceCents,state.data.settings);
   var soldNew=state.data.sales.filter(function(s){return s.productId===product.id;})
     .reduce(function(sum,s){return sum+s.quantity;},0);
-  var specs=[["Filamento",product.grams+"g"],["Tempo de impressão",fmtTime(product.minutes)],
+  var specs=[["Categoria",categoryOf(product)],
+    ["Mais vendidos",product.featured?"Destaque":"Não"],
+    ["Selo",product.selo||"Sem selo"],
+    ["Filamento",product.grams+"g"],["Tempo de impressão",fmtTime(product.minutes)],
     ["Custo total",fmtBRL(calc.costCents)],["Preço calculado",fmtBRL(calc.calcPriceCents)],
     ["Lucro por peça",fmtBRL(calc.profitCents)],
     ["Quantidade vendida",String(product.sheetQty+soldNew)]];
@@ -921,6 +1267,9 @@ function renderModal(){
       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem">'+
         '<h3 style="margin:0;font-size:1.5rem">'+esc(product.name)+'</h3>'+
         '<p class="num" style="margin:0;font-family:var(--font-display);font-size:1.5rem;font-weight:700;color:var(--accent-strong)">'+fmtBRL(calc.finalCents)+'</p></div>'+
+      ((product.featured||product.selo)
+        ?'<p class="badge-row" style="margin:.5rem 0 0">'+featuredBadgeHtml(product)+
+          seloBadgeHtml(product)+'</p>':"")+
       (product.description?'<p class="dim" style="margin:.5rem 0 0">'+esc(product.description)+'</p>':"")+
       '<dl class="spec-grid">'+specs.map(function(sp){
         return '<div class="spec"><dt>'+sp[0]+'</dt><dd class="num">'+esc(sp[1])+'</dd></div>';
@@ -946,7 +1295,15 @@ function renderModal(){
 /* ---------------- produtos ---------------- */
 function productsHtml(){
   var products=state.data.products,settings=state.data.settings;
-  var list=filtered(products,state.productsQuery);
+  var counts=categoryCounts(products);
+  var filterCats=allCategories(products);
+  var featuredCount=products.filter(function(p){return p.featured;}).length;
+  var list=filtered(products,state.productsQuery).filter(function(p){
+    return (state.productsCategory==="Todos"||
+      normalize(categoryOf(p))===normalize(state.productsCategory))&&
+      (!state.productsOnlyFeatured||p.featured)&&
+      matchesSelo(p,state.productsSelo);
+  });
   var body="";
   if(state.creating)body+='<div style="margin-bottom:1.25rem">'+productFormHtml(null)+'</div>';
   if(products.length===0&&!state.creating){
@@ -954,7 +1311,17 @@ function productsHtml(){
       '<p style="font-weight:500">Nenhum produto cadastrado ainda.</p>'+
       '<p class="sub">Cadastre o primeiro produto pelo botão “Novo produto”.</p></div>';
   }else if(list.length===0){
-    body+='<p class="empty">Nenhum produto encontrado para “'+esc(state.productsQuery)+'”.</p>';
+    body+='<p class="empty">'+(state.productsOnlyFeatured&&featuredCount===0
+      ?"Nenhum destaque marcado ainda. Abra a peça na aba Edição e ligue “Destaque no Mais vendidos”."
+      :state.productsQuery
+        ?"Nenhum produto encontrado para “"+esc(state.productsQuery)+"”"+
+          (state.productsCategory!=="Todos"?" em "+esc(state.productsCategory):"")+
+          (state.productsOnlyFeatured?" nos destaques":"")+
+          esc(seloEmptyPhrase(state.productsSelo))+"."
+        :"Nenhum produto "+(state.productsOnlyFeatured?"em destaque ":"")+
+          (state.productsCategory!=="Todos"?"em "+esc(state.productsCategory)+" ":"")+
+          (state.productsSelo!=="Todos"?esc(seloEmptyPhrase(state.productsSelo).trim())+" ":"")+
+          "ainda.")+'</p>';
   }else{
     body+='<ul class="rows">'+list.map(function(p){
       var calc=calcOf(p.grams,p.minutes,p.manualPriceCents,settings);
@@ -962,7 +1329,9 @@ function productsHtml(){
         '<div class="row-main"><p class="row-name">'+esc(p.name)+'</p>'+
         '<p class="row-meta num"><span>'+icon("scale",14)+p.grams+'g</span>'+
         '<span>'+icon("clock",14)+fmtTime(p.minutes)+'</span>'+
-        '<span>custo '+fmtBRL(calc.costCents)+'</span></p></div>'+
+        '<span>custo '+fmtBRL(calc.costCents)+'</span>'+
+        '<span class="cat-badge">'+esc(categoryOf(p))+'</span>'+featuredBadgeHtml(p)+
+        seloBadgeHtml(p)+'</p></div>'+
         '<p class="row-price num">'+fmtBRL(calc.finalCents)+'</p>'+
         '<button type="button" class="edit-btn" data-edit="'+p.id+'" aria-label="Editar '+esc(p.name)+'">'+icon("pen",18)+'</button>'+
         '</div></li>';
@@ -971,11 +1340,37 @@ function productsHtml(){
   return '<section>'+sectionTitle("Meus produtos","Cadastre e gerencie todos os seus produtos 3D por aqui")+
     '<div class="toolbar"><div class="grow">'+
       searchBoxHtml("products-search",state.productsQuery,"Buscar produto","Buscar produto…")+'</div>'+
+      '<select class="input" id="products-category" aria-label="Filtrar produtos por categoria">'+
+        '<option value="Todos"'+(state.productsCategory==="Todos"?" selected":"")+
+          '>Categoria: Todas ('+products.length+')</option>'+
+        filterCats.map(function(c){
+          return '<option value="'+esc(c)+'"'+
+            (state.productsCategory===c?" selected":"")+'>'+esc(c)+
+            ' ('+(counts[c]||0)+')</option>';
+        }).join("")+
+      '</select>'+
+      '<select class="input" id="products-selo" aria-label="Filtrar produtos por selo">'+
+        seloFilterOptionsHtml(state.productsSelo)+'</select>'+
+      '<button type="button" class="toggle-btn" id="products-only-featured" '+
+        'aria-pressed="'+state.productsOnlyFeatured+'">'+icon("star",16)+
+        'Só destaques ('+featuredCount+')</button>'+
       '<button type="button" class="btn" id="btn-new-product">'+icon("plus",18)+'Novo produto</button></div>'+
     body+'</section>';
 }
 function bindProducts(){
   bindSearch("products-search","productsQuery",render);
+  var catFilter=$("products-category");
+  if(catFilter)catFilter.addEventListener("change",function(){
+    state.productsCategory=catFilter.value;render();
+  });
+  var onlyFeatured=$("products-only-featured");
+  if(onlyFeatured)onlyFeatured.addEventListener("click",function(){
+    state.productsOnlyFeatured=!state.productsOnlyFeatured;render();
+  });
+  var productsSelo=$("products-selo");
+  if(productsSelo)productsSelo.addEventListener("change",function(){
+    state.productsSelo=productsSelo.value;render();
+  });
   var btn=$("btn-new-product");
   if(btn)btn.addEventListener("click",function(){state.creating=!state.creating;render();});
   Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){
@@ -995,6 +1390,7 @@ function productFormHtml(product){
   var hours=product?String(Math.floor(product.minutes/60)):"";
   var mins=product?String(product.minutes%60):"";
   var manual=product&&product.manualPriceCents!=null?moneyInput(product.manualPriceCents):"";
+  var currentCategory=product?categoryOf(product):"Figuras";
   var calc=calcOf(product?product.grams:0,product?product.minutes:0,
     product?product.manualPriceCents:null,settings);
   return '<div class="card pad" id="product-form">'+
@@ -1016,6 +1412,29 @@ function productFormHtml(product){
         '<div><label class="label" for="pf-desc">Descrição</label>'+
         '<textarea class="input" id="pf-desc" placeholder="Ex.: Figura impressa em PLA, 10 cm, pintada à mão">'+
           esc(product?product.description:"")+'</textarea></div>'+
+        '<div><label class="label" for="pf-category">Categoria</label>'+
+        '<select class="input" id="pf-category" aria-label="Categoria do produto">'+
+          categoryOptionsHtml(currentCategory)+'</select>'+
+        '<div class="new-cat-row">'+
+          '<input class="input" id="pf-new-category" aria-label="Nova categoria" '+
+            'placeholder="Nova categoria — ex.: Chaveiros" />'+
+          '<button type="button" class="btn-ghost" id="pf-create-category">'+
+            icon("plus",17)+'Criar categoria</button>'+
+        '</div>'+
+        '<p class="hint">É a categoria que aparece nos filtros do catálogo. '+
+          'Troque aqui e salve para mudar a peça de categoria. '+
+          'Crie uma categoria nova e salve a peça para ela aparecer no catálogo.</p></div>'+
+        '<div><label class="label" for="pf-selo">Selo</label>'+
+        '<select class="input" id="pf-selo" aria-label="Selo do produto">'+
+          seloOptionsHtml(product?product.selo:"")+'</select>'+
+        '<p class="hint">Aparece no catálogo, no card da peça.</p></div>'+
+        '<div><label class="toggle-row">'+
+          '<span><span class="toggle-title">'+icon("star",17)+'Destaque no Mais vendidos</span>'+
+          '<span class="hint">Marcado, aparece na parte Mais vendidos do catálogo.</span></span>'+
+          '<input type="checkbox" id="pf-featured"'+
+            (product&&product.featured?" checked":"")+' />'+
+          '<span class="switch" aria-hidden="true"></span>'+
+        '</label></div>'+
         '<div class="cols3">'+
           '<div><label class="label" for="pf-grams">Gramas (g)</label>'+
           '<input class="input" id="pf-grams" inputmode="decimal" value="'+grams+'" placeholder="0" /></div>'+
@@ -1072,6 +1491,37 @@ function bindProductForm(product,onDone){
   });
   refreshCalc();
 
+  /* Criar categoria: entra na lista da sessão já selecionada para esta
+     peça; ao salvar a peça, o nome vai para voxellab_produtos.categoria
+     no Supabase e a categoria passa a aparecer também no catálogo. */
+  function createCategory(){
+    var input=$("pf-new-category"),errEl=$("pf-error");
+    var name=input.value.trim().replace(/\s+/g," ");
+    if(!name){
+      errEl.textContent="Escreva o nome da nova categoria — por exemplo, Chaveiros.";
+      errEl.hidden=false;input.focus();return;
+    }
+    errEl.hidden=true;
+    var existing=findCategory(name);
+    var select=$("pf-category");
+    if(existing){
+      select.innerHTML=categoryOptionsHtml(existing);
+      select.value=existing;
+      input.value="";
+      notify("A categoria “"+existing+"” já existe — ela ficou selecionada para esta peça.");
+      return;
+    }
+    sessionCategories.push(name);
+    select.innerHTML=categoryOptionsHtml(name);
+    select.value=name;
+    input.value="";
+    notify("Categoria “"+name+"” criada e selecionada. Salve a peça para ela aparecer no catálogo.");
+  }
+  $("pf-create-category").addEventListener("click",createCategory);
+  $("pf-new-category").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();createCategory();}
+  });
+
   var fileInput=$("pf-file");
   $("pf-photo-btn").addEventListener("click",function(){fileInput.click();});
   fileInput.addEventListener("change",function(){
@@ -1103,12 +1553,15 @@ function bindProductForm(product,onDone){
     errEl.hidden=true;
     var btn=$("pf-save");btn.disabled=true;btn.textContent="Salvando…";
     var input={name:name,description:$("pf-desc").value.trim(),grams:v.gramsNum,
-      minutes:v.totalMinutes,manualPriceCents:v.manualCents};
+      minutes:v.totalMinutes,manualPriceCents:v.manualCents,
+      category:$("pf-category").value,featured:$("pf-featured").checked,
+      selo:$("pf-selo").value};
     var op=product
       ?updateProduct(product.id,input,picked?picked.blob:null,removeImage,product.imageUrl)
       :createProduct(input,picked?picked.blob:null);
-    op.then(function(){
-      notify(product?"“"+name+"” atualizado e salvo no Supabase."
+    op.then(function(result){
+      if(result&&result.saveWarning)notify(result.saveWarning);
+      else notify(product?"“"+name+"” atualizado e salvo no Supabase."
                     :"“"+name+"” cadastrado e salvo no Supabase.");
       onDone();return reload(true);
     }).catch(function(err){btn.disabled=false;fail(err);});
@@ -1260,7 +1713,7 @@ function editHtml(){
     body='<div class="empty-box" style="margin-top:1.5rem">'+icon("pen",36)+
       '<p style="font-weight:500">Qual produto você quer editar?</p>'+
       '<p class="sub">Busque pelo nome acima. Ao abrir o item, você pode trocar a foto, a descrição, '+
-      'as gramas e o tempo — o preço é calculado automaticamente.</p></div>';
+      'a categoria, o selo, o destaque no Mais vendidos, as gramas e o tempo — o preço é calculado automaticamente.</p></div>';
   }else{
     var results=filtered(products,state.editQuery);
     if(results.length===0){
@@ -1273,7 +1726,9 @@ function editHtml(){
           'padding:.75rem;border:0;background:transparent;text-align:left;color:var(--text)">'+
           thumbHtml(p,"md")+
           '<span class="row-main"><span class="row-name" style="display:block">'+esc(p.name)+'</span>'+
-          '<span class="dim num" style="display:block;font-size:.875rem">'+p.grams+'g · '+fmtTime(p.minutes)+'</span></span>'+
+          '<span class="dim num" style="display:block;font-size:.875rem">'+p.grams+'g · '+fmtTime(p.minutes)+
+            ' · '+esc(categoryOf(p))+(p.featured?' · Destaque':'')+
+            (p.selo?' · '+esc(p.selo):'')+'</span></span>'+
           '<span class="num accent-strong" style="font-family:var(--font-display);font-weight:700">'+
             fmtBRL(calc.finalCents)+'</span>'+
           '<span class="dim">'+icon("pen",18)+'</span></button></li>';
