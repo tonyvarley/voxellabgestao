@@ -219,8 +219,10 @@ main{max-width:72rem;margin:0 auto;width:100%;padding:1.25rem 1rem 4rem}
 /* Listas */
 ul.rows{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--border);
   border-radius:var(--radius);overflow:hidden}
-ul.rows>li{padding:.75rem;border-top:1px solid var(--border)}
+ul.rows>li{padding:.75rem;border-top:1px solid var(--border);
+  scroll-margin-top:calc(4.75rem + env(safe-area-inset-top,0px))}
 ul.rows>li:first-child{border-top:0}
+ul.rows>li.editing{background:var(--surface-alt)}
 .row-flex{display:flex;align-items:center;gap:.75rem}
 .row-main{min-width:0;flex:1}
 .row-name{margin:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -229,6 +231,9 @@ ul.rows>li:first-child{border-top:0}
 .row-price{font-family:var(--font-display);font-size:1.125rem;font-weight:700;color:var(--accent-strong);margin:0}
 .edit-btn{display:flex;width:2.5rem;height:2.5rem;align-items:center;justify-content:center;flex-shrink:0;
   border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--dim)}
+.edit-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.edit-inline-title{margin:0 0 .625rem;font-weight:600}
+#product-form{scroll-margin-top:calc(4.75rem + env(safe-area-inset-top,0px))}
 .link-btn{border:0;background:transparent;padding:.25rem 0;font-size:.875rem;font-weight:500;min-height:2rem}
 
 /* Formulários */
@@ -426,16 +431,6 @@ details.help ol{margin:.75rem 0 0;padding-left:1.25rem;font-size:.875rem;display
 .balance-rows .balance-total{border-top:1px solid var(--border);padding-top:.625rem;margin-top:.125rem}
 .balance-rows .balance-total span:first-child{color:var(--text);font-weight:600}
 .balance-rows .balance-total strong{font-family:var(--font-display);font-size:1.375rem}
-/* Edição: lista com todos os itens (PC e celular); a busca só filtra. */
-.edit-all-count{margin:1rem 0 .5rem;font-size:.875rem;font-weight:600;color:var(--dim)}
-.edit-pick-list{margin-top:1rem}
-.edit-all-count + .edit-pick-list{margin-top:0}
-.edit-pick-btn{display:flex;width:100%;align-items:center;gap:.75rem;padding:.75rem;
-  border:0;background:transparent;text-align:left;color:var(--text)}
-.edit-pick-meta{display:block;font-size:.875rem;color:var(--dim)}
-.edit-pick-price{font-family:var(--font-display);font-weight:700;color:var(--accent-strong);
-  white-space:nowrap}
-.edit-pick-ico{color:var(--dim);flex-shrink:0;display:flex}
 /* Estoque no card do catálogo: texto completo no PC, curto no celular. */
 .catalog-stock{display:block}
 .catalog-stock .stock-compact{display:none}
@@ -458,10 +453,6 @@ details.help ol{margin:.75rem 0 0;padding-left:1.25rem;font-size:.875rem;display
   .catalog-card .stock-badge{margin-top:.375rem}
   .catalog-stock .stock-full{display:none}
   .catalog-stock .stock-compact{display:inline-flex}
-  .edit-pick-btn{gap:.625rem;padding:.625rem}
-  .edit-pick-list .thumb-md{width:3rem;height:3rem}
-  .edit-pick-meta{font-size:.8125rem;line-height:1.35}
-  .edit-pick-price{font-size:.9375rem}
 }
 @media (prefers-reduced-motion:reduce){aside.drawer{transition:none}}
 /* Visitas do catálogo (aba Visitas) */
@@ -623,7 +614,7 @@ function calcOf(grams,minutes,manualCents,s){
    categorias_destaques.sql, que marca POKEBOLA, VOLTREON, TNT, REPO e
    FIDGET 2 CLICK como destaques iniciais). O selo guarda exatamente
    "Pronta entrega", "Sob encomenda" ou "Personalizável" — vazio/null é
-   "Sem selo". Os três podem ser trocados na aba Edição. Não há tabela de categorias: uma categoria
+   "Sem selo". Os três podem ser trocados em Produtos (lápis da peça). Não há tabela de categorias: uma categoria
    nova passa a existir ao ser salva em pelo menos uma peça, e aparece
    no catálogo público a partir daí. As 5 abaixo são as padrão; qualquer
    outro valor de categoria presente nos produtos — ou criado nesta
@@ -699,7 +690,7 @@ function seloEmptyPhrase(filter){
 }
 /* Quantidade disponível (estoque) de cada peça: coluna inteira
    voxellab_produtos.estoque, criada pelo estoque.sql (produtos atuais
-   começam com 0). Edita na aba Edição ou pelo +/− na aba Produtos;
+   começam com 0). Edita em Produtos (lápis da peça ou +/− na linha);
    registrar uma venda baixa a quantidade e excluir a venda devolve.
    Enquanto o estoque.sql não roda, tudo mostra 0 e salvar a quantidade
    avisa para rodar o arquivo — o resto continua funcionando. */
@@ -725,7 +716,7 @@ function stockBadgeCompactHtml(product){
    voxellab_produtos.visivel_catalogo (padrão true), criada pelo
    ocultar_catalogo.sql, que também faz a view pública
    voxellab_catalogo_publico excluir as peças ocultas. Peça oculta
-   continua aqui na gestão inteira: produtos, edição, preços, vendas,
+   continua aqui na gestão inteira: produtos, preços, vendas,
    estoque e histórico. Enquanto o SQL não roda, toda peça é tratada
    como visível e salvar como oculta avisa para rodar o arquivo. */
 var visivelColumnMissing=false;
@@ -1333,20 +1324,20 @@ function patchProduct(id,row){
 }
 var CATEGORY_SQL_WARNING="A categoria não foi gravada porque a coluna categoria "+
   "ainda não existe no Supabase. Rode o arquivo categorias_destaques.sql no SQL Editor "+
-  "do projeto voxellab-3d e salve a categoria de novo na aba Edição.";
+  "do projeto voxellab-3d e salve a categoria de novo em Produtos.";
 var FEATURED_SQL_WARNING="O destaque não foi gravado porque a coluna destaque "+
   "ainda não existe no Supabase. Rode o arquivo categorias_destaques.sql no SQL Editor "+
-  "do projeto voxellab-3d e salve o destaque de novo na aba Edição.";
+  "do projeto voxellab-3d e salve o destaque de novo em Produtos.";
 var SELO_SQL_WARNING="O selo não foi gravado porque a coluna selo "+
   "ainda não existe no Supabase. Rode o arquivo categorias_destaques.sql no SQL Editor "+
-  "do projeto voxellab-3d e salve o selo de novo na aba Edição.";
+  "do projeto voxellab-3d e salve o selo de novo em Produtos.";
 var ESTOQUE_SQL_WARNING="A quantidade disponível não foi gravada porque a coluna estoque "+
   "ainda não existe no Supabase. Rode o arquivo estoque.sql no SQL Editor "+
   "do projeto voxellab-3d e ajuste a quantidade de novo.";
 var VISIVEL_SQL_WARNING="A opção de mostrar ou ocultar no catálogo não foi gravada porque a "+
   "coluna visivel_catalogo ainda não existe no Supabase. Rode o arquivo "+
   "ocultar_catalogo.sql no SQL Editor do projeto voxellab-3d e salve a peça de novo "+
-  "na aba Edição. Até lá, a peça continua aparecendo no catálogo do cliente.";
+  "em Produtos. Até lá, a peça continua aparecendo no catálogo do cliente.";
 function sqlWarningsFor(stripped){
   var warnings=[];
   if(stripped.indexOf("categoria")>=0)warnings.push(CATEGORY_SQL_WARNING);
@@ -1498,7 +1489,7 @@ function adjustStock(product,delta){
     var warning=isMissingColumnError(err)
       ?"A quantidade disponível não foi atualizada porque a coluna estoque ainda não existe no Supabase. Rode o arquivo estoque.sql no SQL Editor do projeto voxellab-3d."
       :"A quantidade disponível não foi atualizada no Supabase ("+
-        (err&&err.message?err.message:"erro")+") — confira na aba Edição.";
+        (err&&err.message?err.message:"erro")+") — confira em Produtos.";
     return {stock:current,warning:warning};
   });
 }
@@ -1544,7 +1535,6 @@ var TABS=[
   {id:"catalogo",label:"Catálogo",icon:"grid"},
   {id:"produtos",label:"Produtos",icon:"package"},
   {id:"calculo",label:"Cálculo",icon:"calculator"},
-  {id:"edicao",label:"Edição",icon:"pen"},
   {id:"precos",label:"Preços",icon:"tag"},
   {id:"vendas",label:"Vendas",icon:"bag"},
   {id:"visitas",label:"Visitas",icon:"chart"},
@@ -1553,14 +1543,14 @@ var TABS=[
 var state={
   tab:"catalogo",menuOpen:false,data:null,loading:false,loadError:"",
   notice:"",noticeTimer:null,loginMessage:"",
-  editProductId:null,saleProductId:null,
+  saleProductId:null,
   catalogQuery:"",catalogSort:"nome",catalogCategory:"Todos",catalogOnlyFeatured:false,catalogSelo:"Todos",
   catalogVisibility:"Todos",catalogVisibleCount:30,detailId:null,
   productsQuery:"",productsCategory:"Todos",productsOnlyFeatured:false,productsSelo:"Todos",
   productsVisibility:"Todos",
   productsStock:"Todos",creating:false,
+  productsEditId:null,productsScrollToId:null,
   calcQuery:"",
-  editQuery:"",editSelectedId:null,
   pricesQuery:"",onlyManual:false,
   editingSaleId:null,confirmDeleteSaleId:null,saleFormKey:0,
   salesMonth:currentMonthKey(),
@@ -1571,7 +1561,7 @@ var state={
   visitsPeriod:30,visitsLoadedAt:0
 };
 /* Quem recebe o Ctrl+V de imagem agora (o formulário de produto aberto,
-   na Edição ou no Novo produto). Trocado a cada formulário aberto. */
+   em Produtos ou no Novo produto). Trocado a cada formulário aberto. */
 var photoPasteHandler=null;
 function notify(msg){
   state.notice=msg;renderToast();
@@ -1764,7 +1754,6 @@ function mainHtml(){
   switch(state.tab){
     case "produtos":return productsHtml();
     case "calculo":return calculationHtml();
-    case "edicao":return editHtml();
     case "precos":return pricesHtml();
     case "vendas":return salesHtml();
     case "visitas":return visitsHtml();
@@ -1782,7 +1771,6 @@ function bindMain(){
   if(state.tab==="catalogo")bindCatalog();
   else if(state.tab==="produtos")bindProducts();
   else if(state.tab==="calculo")bindCalculation();
-  else if(state.tab==="edicao")bindEdit();
   else if(state.tab==="precos")bindPrices();
   else if(state.tab==="vendas")bindSales();
   else if(state.tab==="visitas")bindVisits();
@@ -1902,9 +1890,9 @@ function catalogHtml(){
     body='<p class="empty">'+(products.length===0
       ?"Nenhum produto cadastrado ainda. Cadastre na aba Produtos."
       :state.catalogOnlyFeatured&&featuredCount===0
-        ?"Nenhum destaque marcado ainda. Abra a peça na aba Edição e ligue “Destaque no Mais vendidos”."
+        ?"Nenhum destaque marcado ainda. Em Produtos, toque no lápis da peça e ligue “Destaque no Mais vendidos”."
       :state.catalogVisibility==="ocultos"&&hiddenCount===0
-        ?"Nenhuma peça oculta do catálogo. Para ocultar, abra a peça na aba Edição e desmarque “Mostrar no catálogo”."
+        ?"Nenhuma peça oculta do catálogo. Para ocultar, em Produtos, toque no lápis da peça e desmarque “Mostrar no catálogo”."
       :state.catalogQuery
         ?"Nenhum produto encontrado para “"+esc(state.catalogQuery)+"”"+
           (state.catalogCategory!=="Todos"?" em "+esc(state.catalogCategory):"")+
@@ -2058,8 +2046,7 @@ function renderModal(){
     state.saleFormKey++;window.scrollTo(0,0);render();
   });
   $("modal-edit").addEventListener("click",function(){
-    state.editProductId=product.id;state.editSelectedId=product.id;state.detailId=null;
-    state.tab="edicao";window.scrollTo(0,0);render();
+    state.detailId=null;goEdit(product.id);
   });
 }
 
@@ -2084,6 +2071,13 @@ function productsHtml(){
   var stockPhrase=state.productsStock==="com"?" com estoque"
     :state.productsStock==="sem"?" sem estoque":"";
   var body="";
+  /* Editar sem sair de Produtos: o formulário abre aqui mesmo, com os
+     filtros e a lista logo abaixo; salvar ou cancelar volta para a
+     linha da peça, pronto para editar outra. */
+  var editing=state.productsEditId?productById(state.productsEditId):null;
+  if(editing)body+='<div style="margin-bottom:1.25rem">'+
+    '<p class="edit-inline-title">Editando: '+esc(editing.name)+'</p>'+
+    productFormHtml(editing)+'</div>';
   if(state.creating)body+='<div style="margin-bottom:1.25rem">'+productFormHtml(null)+'</div>';
   if(products.length===0&&!state.creating){
     body+='<div class="empty-box">'+icon("package",36)+
@@ -2091,9 +2085,9 @@ function productsHtml(){
       '<p class="sub">Cadastre o primeiro produto pelo botão “Novo produto”.</p></div>';
   }else if(list.length===0){
     body+='<p class="empty">'+(state.productsOnlyFeatured&&featuredCount===0
-      ?"Nenhum destaque marcado ainda. Abra a peça na aba Edição e ligue “Destaque no Mais vendidos”."
+      ?"Nenhum destaque marcado ainda. Toque no lápis da peça aqui em Produtos e ligue “Destaque no Mais vendidos”."
       :state.productsVisibility==="ocultos"&&hiddenCount===0
-        ?"Nenhuma peça oculta do catálogo. Para ocultar, abra a peça na aba Edição e desmarque “Mostrar no catálogo”."
+        ?"Nenhuma peça oculta do catálogo. Para ocultar, toque no lápis da peça aqui em Produtos e desmarque “Mostrar no catálogo”."
       :state.productsQuery
         ?"Nenhum produto encontrado para “"+esc(state.productsQuery)+"”"+
           (state.productsCategory!=="Todos"?" em "+esc(state.productsCategory):"")+
@@ -2110,7 +2104,8 @@ function productsHtml(){
   }else{
     body+='<ul class="rows">'+list.map(function(p){
       var calc=calcOf(p.grams,p.minutes,p.manualPriceCents,settings);
-      return '<li><div class="row-flex">'+thumbHtml(p,"md")+
+      return '<li'+(editing&&p.id===editing.id?' class="editing"':"")+
+        '><div class="row-flex">'+thumbHtml(p,"md")+
         '<div class="row-main"><p class="row-name">'+esc(p.name)+'</p>'+
         '<p class="row-meta num"><span>'+icon("scale",14)+p.grams+'g</span>'+
         '<span>'+icon("clock",14)+fmtTime(p.minutes)+'</span>'+
@@ -2118,7 +2113,8 @@ function productsHtml(){
         '<span class="cat-badge">'+esc(categoryOf(p))+'</span>'+featuredBadgeHtml(p)+
         seloBadgeHtml(p)+hiddenBadgeHtml(p)+'</p></div>'+
         '<p class="row-price num">'+fmtBRL(calc.finalCents)+'</p>'+
-        '<button type="button" class="edit-btn" data-edit="'+p.id+'" aria-label="Editar '+esc(p.name)+'">'+icon("pen",18)+'</button>'+
+        '<button type="button" class="edit-btn" data-edit="'+p.id+'" aria-pressed="'+
+          (editing&&p.id===editing.id)+'" aria-label="Editar '+esc(p.name)+'">'+icon("pen",18)+'</button>'+
         '</div>'+
         '<div class="stock-row"><span class="stock-label">Quantidade disponível</span>'+
           '<span class="stepper" role="group" aria-label="Ajustar quantidade disponível de '+esc(p.name)+'">'+
@@ -2202,15 +2198,48 @@ function bindProducts(){
   bindStockButtons("data-stock-inc",1);
   bindStockButtons("data-stock-dec",-1);
   var btn=$("btn-new-product");
-  if(btn)btn.addEventListener("click",function(){state.creating=!state.creating;render();});
-  Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){
-    b.addEventListener("click",function(){goEdit(b.getAttribute("data-edit"));});
+  if(btn)btn.addEventListener("click",function(){
+    state.creating=!state.creating;
+    if(state.creating)state.productsEditId=null;
+    render();
   });
-  if(state.creating)bindProductForm(null,function(){state.creating=false;});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"),function(b){
+    b.addEventListener("click",function(){
+      var id=b.getAttribute("data-edit");
+      /* Já editando esta peça: só volta para o formulário, sem
+         redesenhar e perder o que foi digitado. */
+      if(state.productsEditId===id){scrollToProductForm();return;}
+      goEdit(id);
+    });
+  });
+  var editing=state.productsEditId?productById(state.productsEditId):null;
+  if(editing&&$("product-form")){
+    bindProductForm(editing,function(){
+      state.productsEditId=null;
+      state.productsScrollToId=editing.id;
+    });
+  }else if(state.creating)bindProductForm(null,function(){state.creating=false;});
+  /* Ao fechar o formulário (salvar, cancelar ou excluir), volta para
+     a linha da peça na lista — os filtros continuam como estavam,
+     pronto para editar outra. */
+  if(state.productsScrollToId){
+    var backId=state.productsScrollToId;state.productsScrollToId=null;
+    var backBtn=document.querySelector('[data-edit="'+backId+'"]');
+    var backRow=backBtn?backBtn.closest("li"):null;
+    if(backRow){
+      backRow.scrollIntoView({block:"center"});
+      backBtn.focus({preventScroll:true});
+    }
+  }
+}
+function scrollToProductForm(){
+  var form=$("product-form");
+  if(form)form.scrollIntoView({block:"start"});
 }
 function goEdit(id){
-  state.editProductId=id;state.editSelectedId=id;state.tab="edicao";
-  window.scrollTo(0,0);render();
+  /* Editar fica em Produtos mesmo, sem sair da lista. */
+  state.productsEditId=id;state.creating=false;state.tab="produtos";
+  render();scrollToProductForm();
 }
 
 /* ---------------- formulário de produto (novo / edição) ---------------- */
@@ -2669,74 +2698,6 @@ function bindCalculation(){
     input.addEventListener("blur",commit);
     input.addEventListener("keydown",function(e){if(e.key==="Enter")input.blur();});
   });
-}
-
-/* ---------------- edição (todos os itens, PC e celular) ----------------
-   Sem busca, a lista mostra todos os itens para escolher; digitar na
-   busca só filtra a lista. Ao abrir um item, o formulário é o mesmo. */
-function editHtml(){
-  var products=state.data.products,settings=state.data.settings;
-  var selectedId=state.editSelectedId||state.editProductId;
-  var selected=selectedId?productById(selectedId):null;
-  function pickListHtml(list){
-    return '<ul class="rows edit-pick-list">'+list.map(function(p){
-      var calc=calcOf(p.grams,p.minutes,p.manualPriceCents,settings);
-      return '<li style="padding:0"><button type="button" class="edit-pick-btn" data-pick-edit="'+p.id+'" '+
-        'aria-label="Editar '+esc(p.name)+'">'+
-        thumbHtml(p,"md")+
-        '<span class="row-main"><span class="row-name" style="display:block">'+esc(p.name)+'</span>'+
-        '<span class="edit-pick-meta num">'+p.grams+'g · '+fmtTime(p.minutes)+
-          ' · '+esc(categoryOf(p))+(p.featured?' · Destaque':'')+
-          (p.selo?' · '+esc(p.selo):'')+
-          (isVisibleInCatalog(p)?'':' · Oculto do catálogo')+
-          ' · Disponível: '+stockOf(p)+'</span></span>'+
-        '<span class="edit-pick-price num">'+fmtBRL(calc.finalCents)+'</span>'+
-        '<span class="edit-pick-ico">'+icon("pen",18)+'</span></button></li>';
-    }).join("")+'</ul>';
-  }
-  var body;
-  if(selected){
-    body='<div style="margin-top:1rem">'+productFormHtml(selected)+'</div>';
-  }else if(products.length===0){
-    body='<p class="empty">Nenhum produto cadastrado ainda. Cadastre na aba Produtos.</p>';
-  }else if(state.editQuery.trim()===""){
-    body='<p class="edit-all-count num" role="status">Todos os '+products.length+
-      (products.length===1?" item":" itens")+' — escolha um para editar</p>'+
-      pickListHtml(products);
-  }else{
-    var results=filtered(products,state.editQuery);
-    if(results.length===0){
-      body='<p class="empty">Nenhum produto encontrado para “'+esc(state.editQuery)+'”.</p>';
-    }else{
-      body='<p class="edit-all-count num" role="status">'+results.length+
-        (results.length===1?" item encontrado":" itens encontrados")+'</p>'+
-        pickListHtml(results);
-    }
-  }
-  return '<section>'+sectionTitle("Edição","Todos os itens aparecem aqui — busque pelo nome ou escolha na lista para editar")+
-    searchBoxHtml("edit-search",state.editQuery,"Procurar item para editar","Digite o nome do produto…")+
-    body+'</section>';
-}
-function bindEdit(){
-  var input=$("edit-search");
-  if(input)input.addEventListener("input",function(){
-    state.editQuery=input.value;state.editSelectedId=null;state.editProductId=null;
-    var pos=input.selectionStart;render();
-    var again=$("edit-search");
-    if(again){again.focus();try{again.setSelectionRange(pos,pos);}catch(e){}}
-  });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-pick-edit]"),function(b){
-    b.addEventListener("click",function(){
-      state.editSelectedId=b.getAttribute("data-pick-edit");render();
-    });
-  });
-  var selectedId=state.editSelectedId||state.editProductId;
-  var selected=selectedId?productById(selectedId):null;
-  if(selected&&$("product-form")){
-    bindProductForm(selected,function(){
-      state.editSelectedId=null;state.editProductId=null;state.editQuery="";
-    });
-  }
 }
 
 /* ---------------- preços ---------------- */
@@ -4094,7 +4055,7 @@ setInterval(function(){
   if(active&&/INPUT|TEXTAREA|SELECT/.test(active.tagName))return;
   if(state.creating||state.editingSaleId||state.detailId)return;
   if(state.editingFilamentId||state.filamentFormDirty||state.confirmUseAvg)return;
-  if(state.tab==="edicao"&&(state.editSelectedId||state.editProductId))return;
+  if(state.productsEditId&&productById(state.productsEditId))return;
   if(state.tab==="visitas")loadVisits(false);
   getState().then(function(data){state.data=data;render();}).catch(function(){});
 },30000);
